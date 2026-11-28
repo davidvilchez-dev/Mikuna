@@ -190,7 +190,7 @@ class ProductManagementIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isBadRequest());
         byte[] tooBig = new byte[2 * 1024 * 1024 + 1];
         System.arraycopy(TestProducts.JPEG, 0, tooBig, 0, TestProducts.JPEG.length);
-        create(token, json("Lomo", "Fondos", "10", null), tooBig, "image/jpeg").andExpect(status().isPayloadTooLarge());
+        create(token, json("Lomo", "Fondos", "10", null), tooBig, "image/jpeg").andExpect(status().isContentTooLarge());
 
         assertThat(jdbc.queryForObject("select count(*) from productos", Integer.class)).isZero();
         verify(imageStorage, never()).upload(any(), any());

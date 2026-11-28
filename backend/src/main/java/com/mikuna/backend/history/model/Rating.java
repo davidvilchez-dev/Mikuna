@@ -1,5 +1,6 @@
 package com.mikuna.backend.history.model;
 
+import jakarta.persistence.CheckConstraint;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -9,7 +10,6 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
 import java.util.UUID;
-import org.hibernate.annotations.Check;
 
 /**
  * Calificación de 1 a 5 de un pedido entregado (RF-31). Una por pedido: la unicidad de {@code order_id} en
@@ -17,8 +17,8 @@ import org.hibernate.annotations.Check;
  */
 @Entity
 @Table(name = "calificaciones",
-        uniqueConstraints = @UniqueConstraint(name = "uk_calificaciones_pedido", columnNames = "order_id"))
-@Check(constraints = "value between 1 and 5")
+        uniqueConstraints = @UniqueConstraint(name = "uk_calificaciones_pedido", columnNames = "order_id"),
+        check = @CheckConstraint(constraint = "value between 1 and 5"))
 public class Rating {
 
     @Id

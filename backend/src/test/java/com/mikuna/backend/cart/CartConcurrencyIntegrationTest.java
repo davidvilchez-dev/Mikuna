@@ -3,7 +3,6 @@ package com.mikuna.backend.cart;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-import com.mikuna.backend.account.model.Account;
 import com.mikuna.backend.support.IntegrationTestSupport;
 import com.mikuna.backend.support.TestProducts;
 import java.util.ArrayList;
@@ -23,13 +22,12 @@ class CartConcurrencyIntegrationTest extends IntegrationTestSupport {
 
     private static final String LINES = "/api/customer/cart/lines";
 
-    private Account customer;
     private String token;
     private UUID restaurantId;
 
     @BeforeEach
     void prepare() throws Exception {
-        customer = customer("cliente@mail.com");
+        customer("cliente@mail.com");
         token = loginAndGetToken("cliente@mail.com");
         restaurantId = TestProducts.approvedRestaurant(jdbc, restaurantOwner("local@mail.com").getId(),
                 "La Picantería", "Criolla", "Ayacucho");

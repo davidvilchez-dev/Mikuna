@@ -107,7 +107,7 @@ public class ProductService {
         int skipped = 0;
         try {
             for (Product original : products.findByRestaurantIdAndActiveTrue(source.getId(),
-                    PageRequest.of(0, MAX_COPY, Sort.by("category", "name"))).getContent()) {
+                    PageRequest.of(0, MAX_COPY, Sort.by(Product::getCategory, Product::getName))).getContent()) {
                 if (!existing.add(Product.key(original.getName()) + "|" + Product.key(original.getCategory()))) {
                     skipped++;
                     continue;
@@ -138,7 +138,7 @@ public class ProductService {
         Paging.validate(page, size);
         Restaurant restaurant = approvedRestaurant(ownerId);
         return PageResponse.from(products.findByRestaurantIdAndActiveTrue(restaurant.getId(),
-                PageRequest.of(page, size, Sort.by("category", "name"))), ProductResponse::from);
+                PageRequest.of(page, size, Sort.by(Product::getCategory, Product::getName))), ProductResponse::from);
     }
 
     @Transactional(readOnly = true)

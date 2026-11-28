@@ -6,7 +6,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.mikuna.backend.account.model.Account;
-import com.mikuna.backend.account.model.Role;
 import com.mikuna.backend.auth.service.TokenService;
 import com.mikuna.backend.common.security.JwtProperties;
 import com.mikuna.backend.support.IntegrationTestSupport;

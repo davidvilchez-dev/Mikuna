@@ -35,7 +35,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith(MockitoExtension.class)
 class PublicCatalogServiceTest {
 
-    private static final UUID OWNER = UUID.randomUUID();
 
     @Mock RestaurantRepository restaurants;
     @Mock ProductRepository products;

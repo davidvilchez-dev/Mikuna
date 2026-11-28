@@ -103,7 +103,8 @@ class PublicCatalogCacheTest {
 
     @BeforeEach
     void setUp() {
-        reset(restaurants, products);
+        reset(restaurants);
+        reset(products);
         cacheManager.getCacheNames().forEach(name -> cacheManager.getCache(name).clear());
         clock.set(MONDAY_2059);
         restaurant = TestRestaurants.approvedOpenOnMonday(UUID.randomUUID(), true);
@@ -119,7 +120,8 @@ class PublicCatalogCacheTest {
         var firstFilters = service.filters();
         var firstCatalog = service.catalog(restaurant.getId(), 0, 24);
 
-        clearInvocations(restaurants, products);
+        clearInvocations(restaurants);
+        clearInvocations(products);
         assertThat(service.search(null, null, null, 0, 20)).isEqualTo(firstSearch);
         assertThat(service.filters()).isEqualTo(firstFilters);
         assertThat(service.catalog(restaurant.getId(), 0, 24)).isEqualTo(firstCatalog);
