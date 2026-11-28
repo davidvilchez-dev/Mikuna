@@ -16,7 +16,11 @@ test.describe('[004·005·006·007·009] Pedido en efectivo de principio a fin',
     await expect(page).toHaveURL(/\/restaurantes\/[0-9a-f-]{36}$/)
     await expect(page.getByText('Lomo saltado').first()).toBeVisible()
     const lomo = page.locator('article, li').filter({ hasText: 'Lomo saltado' }).first()
+    // Esperar a que la API registre la línea: si se navega antes, el carrito todavía está vacío.
+    const added = page.waitForResponse((r) => r.url().endsWith('/api/customer/cart/lines')
+      && r.request().method() === 'POST' && r.ok())
     await lomo.getByRole('button', { name: 'Agregar al carrito' }).click()
+    await added
 
     await page.goto('/carrito')
     await expect(page.getByText('Lomo saltado').first()).toBeVisible()
