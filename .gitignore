@@ -30,9 +30,7 @@ Thumbs.db
 .factorypath
 .springBeans
 .sts4-cache/
-.vscode/*
-!.vscode/settings.json
-!.vscode/extensions.json
+.vscode/
 
 # Local databases and generated reports
 *.db
@@ -52,3 +50,11 @@ secrets.json
 secrets.yml
 secrets.yaml
 /docs/
+/arquitectura/
+/load-tests/reports/*
+!/load-tests/reports/RESUMEN.md
+
+# Configuración local de los asistentes de IA (Spec Kit la regenera con specify integration)
+/.claude/
+/.agents/
+/.codex/
