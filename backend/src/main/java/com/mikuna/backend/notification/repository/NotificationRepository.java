@@ -13,9 +13,9 @@ import org.springframework.data.repository.query.Param;
 
 public interface NotificationRepository extends JpaRepository<Notification, UUID> {
 
-    Page<Notification> findByRecipientIdOrderByCreatedAtDesc(UUID recipientId, Pageable pageable);
+    Page<Notification> findByRecipientIdOrderByCreatedAtDescSeqDesc(UUID recipientId, Pageable pageable);
 
-    Page<Notification> findByRecipientIdAndReadAtIsNullOrderByCreatedAtDesc(UUID recipientId, Pageable pageable);
+    Page<Notification> findByRecipientIdAndReadAtIsNullOrderByCreatedAtDescSeqDesc(UUID recipientId, Pageable pageable);
 
     long countByRecipientIdAndReadAtIsNull(UUID recipientId);
 

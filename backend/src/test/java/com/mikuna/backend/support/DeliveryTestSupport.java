@@ -70,7 +70,7 @@ public abstract class DeliveryTestSupport extends OrderStatusTestSupport {
 
     /** Avisos de una cuenta como «TIPO» en orden cronológico de la base. */
     protected List<String> noticeTypes(UUID accountId) {
-        return jdbc.queryForList("select type from avisos where recipient_id = ? order by created_at, id",
+        return jdbc.queryForList("select type from avisos where recipient_id = ? order by created_at, seq",
                 String.class, accountId);
     }
 

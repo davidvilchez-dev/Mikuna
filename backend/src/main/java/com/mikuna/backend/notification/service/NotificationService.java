@@ -31,8 +31,8 @@ public class NotificationService {
     public PageResponse<NotificationResponse> list(UUID accountId, boolean unreadOnly, int page, int size) {
         PageRequest pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), MAX_SIZE));
         Page<com.mikuna.backend.notification.model.Notification> result = unreadOnly
-                ? notifications.findByRecipientIdAndReadAtIsNullOrderByCreatedAtDesc(accountId, pageable)
-                : notifications.findByRecipientIdOrderByCreatedAtDesc(accountId, pageable);
+                ? notifications.findByRecipientIdAndReadAtIsNullOrderByCreatedAtDescSeqDesc(accountId, pageable)
+                : notifications.findByRecipientIdOrderByCreatedAtDescSeqDesc(accountId, pageable);
         return PageResponse.from(result, NotificationResponse::of);
     }
 

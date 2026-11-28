@@ -22,7 +22,8 @@ import java.util.UUID;
 @Table(name = "avisos",
         uniqueConstraints = @UniqueConstraint(name = "uk_avisos_origen_destinatario",
                 columnNames = {"source_key", "recipient_id"}),
-        indexes = {@Index(name = "ix_avisos_destinatario_fecha", columnList = "recipient_id, created_at DESC"),
+        indexes = {
+                @Index(name = "ix_avisos_destinatario_fecha", columnList = "recipient_id, created_at DESC, seq DESC"),
                 @Index(name = "ix_avisos_destinatario_leido", columnList = "recipient_id, read_at")})
 public class Notification {
 
@@ -54,6 +55,10 @@ public class Notification {
 
     @Column(name = "read_at")
     private Instant readAt;
+
+    /** Orden de inserción asignado por la base de datos; desempata avisos con el mismo {@code createdAt}. */
+    @Column(insertable = false, updatable = false)
+    private Long seq;
 
     protected Notification() {
         // JPA
