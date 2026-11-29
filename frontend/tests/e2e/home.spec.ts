@@ -2,6 +2,11 @@ import { expect, test } from '@playwright/test'
 
 const description = 'Descubre restaurantes cerca de ti y disfruta tus favoritos sin salir de casa.'
 
+// El reloj instalado sigue corriendo hasta la pausa: se pausa con un margen amplio para no pedir un instante ya
+// pasado cuando la carga de la página es lenta (CI).
+const CLOCK_START = new Date('2026-01-05T12:00:00-05:00')
+const CLOCK_PAUSE = new Date(CLOCK_START.getTime() + 60_000)
+
 test.describe('US1 — inicio público', () => {
   test('presenta la marca y la propuesta exacta sin pedir acceso', async ({ page }) => {
     await page.goto('/')
@@ -112,9 +117,9 @@ test.describe('US3 — navegación y avisos', () => {
   })
 
   test('reinicia cinco segundos activos sin acumular avisos', async ({ page }) => {
-    await page.clock.install()
+    await page.clock.install({ time: CLOCK_START })
     await page.goto('/')
-    await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000)
+    await page.clock.pauseAt(CLOCK_PAUSE)
     await activateFuture(page, 'Hamburguesas')
     await page.mouse.move(0, 0)
     await page.clock.runFor(3000)
@@ -129,9 +134,9 @@ test.describe('US3 — navegación y avisos', () => {
   })
 
   test('combina pausas por puntero, foco y documento oculto', async ({ page }) => {
-    await page.clock.install()
+    await page.clock.install({ time: CLOCK_START })
     await page.goto('/')
-    await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000)
+    await page.clock.pauseAt(CLOCK_PAUSE)
     await activateFuture(page, 'Comida peruana')
     await page.clock.runFor(1)
     const notice = page.getByTestId('coming-soon-notice')
