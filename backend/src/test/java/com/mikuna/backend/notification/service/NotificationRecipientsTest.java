@@ -156,8 +156,11 @@ class NotificationRecipientsTest {
     void losMensajesCitanElPedidoYCaben() {
         List<Draft> drafts = plan(OrderStatus.READY, OrderStatus.ASSIGNED, null, ActorRole.SYSTEM, withCourier);
 
+        // Mismo código que el frontend (orderCode): # y los 4 últimos caracteres del id, en mayúsculas.
+        String hex = orderId.toString().replace("-", "");
+        String code = "#" + hex.substring(hex.length() - 4).toUpperCase(java.util.Locale.ROOT);
         assertThat(drafts).allSatisfy(d -> {
-            assertThat(d.message()).contains("#" + orderId.toString().substring(0, 8));
+            assertThat(d.message()).contains(code);
             assertThat(d.message().length()).isLessThanOrEqualTo(200);
         });
     }

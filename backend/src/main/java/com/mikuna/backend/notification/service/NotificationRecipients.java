@@ -16,6 +16,7 @@ import com.mikuna.backend.restaurant.model.Restaurant;
 import com.mikuna.backend.restaurant.repository.RestaurantRepository;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
@@ -148,8 +149,10 @@ public class NotificationRecipients {
                 : message.substring(0, Notification.MESSAGE_MAX);
     }
 
+    /** Mismo código corto que muestra el frontend (orderCode): # y los 4 últimos caracteres del id, en mayúsculas. */
     static String shortId(UUID orderId) {
-        return "#" + orderId.toString().substring(0, 8);
+        String hex = orderId.toString().replace("-", "");
+        return "#" + hex.substring(hex.length() - 4).toUpperCase(Locale.ROOT);
     }
 
     private Optional<Participants> participants(UUID orderId) {
