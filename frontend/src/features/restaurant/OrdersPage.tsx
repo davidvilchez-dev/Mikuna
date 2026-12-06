@@ -69,6 +69,7 @@ export function OrdersPage() {
   const [state, setState] = useState<ViewState>({ kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [notice, setNotice] = useState<{ text: string; ok: boolean } | null>(null)
+  const [openId, setOpenId] = useState<string | null>(null)
   const [rejectingId, setRejectingId] = useState<string | null>(null)
   const [reason, setReason] = useState('')
   const [reasonError, setReasonError] = useState<string | undefined>()
@@ -233,24 +234,45 @@ export function OrdersPage() {
 
               <ul className="rs-lines">
                 {order.lines.map((line) => (
-                  <li key={line.productId}><b>{line.quantity}×</b><span>{line.name}</span><em>{formatPrice(line.lineTotal)}</em></li>
+                  <li key={line.productId}>
+                    <span className="rs-thumb" aria-hidden="true">
+                      {line.imageUrl ? <img src={line.imageUrl} alt="" loading="lazy" /> : <AppIcon name="box" />}
+                    </span>
+                    <span className="rs-line-name"><b>{line.quantity}×</b> {line.name}</span>
+                    <em>{formatPrice(line.lineTotal)}</em>
+                  </li>
                 ))}
               </ul>
 
-              <div className="rs-order-meta">
-                <div className="rs-meta-block">
-                  <AppIcon name="pin" />
-                  <span>{order.delivery.street}, {order.delivery.district}{order.delivery.reference ? ` · ${order.delivery.reference}` : ''}</span>
-                  {order.options.scheduledFor && <span><strong>Programado:</strong> {new Date(order.options.scheduledFor).toLocaleString('es-PE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>}
-                  {order.options.storeNote && <span><strong>Nota del cliente:</strong> {order.options.storeNote}</span>}
-                  {order.options.receiver && <span><strong>Recibe:</strong> {order.options.receiver.name} ({order.options.receiver.phone})</span>}
-                  {order.payment.method === 'CASH'
-                    ? <span><strong>Pago:</strong> en efectivo; el repartidor cobra {formatPrice(order.totals.total)} al cliente</span>
-                    : <span><strong>Pago:</strong> con tarjeta</span>}
-                  {order.status === 'ASSIGNED' && <span><strong>Repartidor:</strong> asignado, en camino a recogerlo</span>}
-                </div>
-                <div className="rs-total"><small>Tus productos</small><strong>{formatPrice(order.totals.subtotal)}</strong></div>
+              <div className="rs-order-summary">
+                <span className={order.payment.method === 'CASH' ? 'rs-pay rs-pay-cash' : 'rs-pay'}>
+                  {order.payment.method === 'CASH' ? 'Efectivo' : 'Tarjeta'}
+                </span>
+                {order.options.storeNote && <span className="rs-flag">Con nota</span>}
+                {order.options.scheduledFor && <span className="rs-flag">Programado</span>}
+                <div className="rs-net"><small>Recibes</small><strong>{formatPrice(order.totals.subtotal - order.totals.commission)}</strong></div>
               </div>
+
+              <button type="button" className="rs-more" aria-expanded={openId === order.id} onClick={() => setOpenId(openId === order.id ? null : order.id)}>
+                {openId === order.id ? 'Ocultar detalle' : 'Ver detalle'}
+                <AppIcon name="chevron" />
+              </button>
+              {openId === order.id && (
+                <div className="rs-detail">
+                  <div className="rs-detail-row"><AppIcon name="pin" /><span>{order.delivery.street}, {order.delivery.district}{order.delivery.reference ? ` · ${order.delivery.reference}` : ''}</span></div>
+                  {order.delivery.contactPhone && <div className="rs-detail-row"><AppIcon name="phone" /><span>{order.delivery.contactPhone}</span></div>}
+                  {order.options.receiver && <div className="rs-detail-row"><AppIcon name="user" /><span>Recibe {order.options.receiver.name} ({order.options.receiver.phone})</span></div>}
+                  {order.options.scheduledFor && <div className="rs-detail-row"><AppIcon name="clock" /><span>Programado para {new Date(order.options.scheduledFor).toLocaleString('es-PE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div>}
+                  {order.options.storeNote && <p className="rs-detail-note"><strong>Nota del cliente</strong>{order.options.storeNote}</p>}
+                  {order.payment.method === 'CASH' && <p className="rs-detail-note"><strong>Pago en efectivo</strong>El repartidor cobra {formatPrice(order.totals.total)} al cliente.</p>}
+                  {order.status === 'ASSIGNED' && <p className="rs-detail-note"><strong>Repartidor</strong>Asignado, en camino a recogerlo.</p>}
+                  <dl className="rs-breakdown">
+                    <div><dt>Tus productos</dt><dd>{formatPrice(order.totals.subtotal)}</dd></div>
+                    <div><dt>Comisión de Mikuna</dt><dd>−{formatPrice(order.totals.commission)}</dd></div>
+                    <div className="rs-breakdown-net"><dt>Recibes</dt><dd>{formatPrice(order.totals.subtotal - order.totals.commission)}</dd></div>
+                  </dl>
+                </div>
+              )}
 
               {expired && (
                 <p className="rs-expired-note">No se respondió a tiempo: el pedido se cancelará y la reserva se liberará sin cobro.</p>

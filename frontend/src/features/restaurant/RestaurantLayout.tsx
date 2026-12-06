@@ -5,7 +5,7 @@ import { AppIcon, type AppIconName } from '../auth/AppIcon'
 import { clearSession, getSession } from '../auth/session-storage'
 import { getMyRestaurant, listBranches, setAvailability, type Restaurant } from './restaurant-api'
 import { getBranchId, setBranchId } from './branch-storage'
-import { listOrders } from './orders-api'
+import { listOrders, pendingCounts } from './orders-api'
 import '../auth/auth.css'
 import '../auth/app-shell.css'
 import './restaurant.css'
@@ -49,6 +49,7 @@ export function RestaurantLayout({ title, description, actions, children }: Rest
   const [busy, setBusy] = useState(false)
   const [branches, setBranches] = useState<Restaurant[]>([])
   const [menuOpen, setMenuOpen] = useState(false)
+  const [branchCounts, setBranchCounts] = useState<Record<string, number>>({})
 
   useEffect(() => {
     if (!token) return
@@ -81,6 +82,7 @@ export function RestaurantLayout({ title, description, actions, children }: Rest
     let active = true
     const load = () => {
       listOrders(token, 'PENDING').then((items) => { if (active) setPending(items.length) }).catch(() => { /* el contador es opcional */ })
+      pendingCounts(token).then((counts) => { if (active) setBranchCounts(counts) })
     }
     load()
     const timer = setInterval(load, PENDING_POLL_MS)
@@ -102,6 +104,8 @@ export function RestaurantLayout({ title, description, actions, children }: Rest
   const logout = () => { clearSession(); navigate('/', { replace: true }) }
   const businessName = restaurant?.name ?? session?.name ?? 'Mi restaurante'
   const open = approved && restaurant.available
+  // Pedidos nuevos en las otras sucursales: es lo que el selector debe avisar, la actual ya se ve en "Pedidos".
+  const otherPending = branches.reduce((sum, branch) => (branch.id === restaurant?.id ? sum : sum + (branchCounts[branch.id] ?? 0)), 0)
 
   return (
     <div className="rl app-shell">
@@ -118,6 +122,7 @@ export function RestaurantLayout({ title, description, actions, children }: Rest
               <strong>{businessName}</strong>
               <small>{branches.length > 1 ? `${branches.length} sucursales` : 'Panel del restaurante'}</small>
             </span>
+            {otherPending > 0 && !menuOpen && <em className="rl-badge rl-branch-alert" aria-label={`${otherPending} pedidos nuevos en otras sucursales`}>{otherPending}</em>}
             <AppIcon name="chevron" className="app-icon rl-business-chevron" />
           </button>
           {menuOpen && (
@@ -126,7 +131,7 @@ export function RestaurantLayout({ title, description, actions, children }: Rest
                 <button type="button" role="option" key={branch.id} aria-selected={branch.id === restaurant?.id}
                   className={branch.id === restaurant?.id ? 'rl-branch-item rl-branch-current' : 'rl-branch-item'}
                   onClick={() => (branch.id === restaurant?.id ? setMenuOpen(false) : switchBranch(branch.id))}>
-                  <strong>{branch.name}</strong>
+                  <strong>{branch.name}{branch.id !== restaurant?.id && (branchCounts[branch.id] ?? 0) > 0 && <em className="rl-badge rl-branch-count" aria-label={`${branchCounts[branch.id]} pedidos nuevos`}>{branchCounts[branch.id]}</em>}</strong>
                   <small>{branch.status === 'APPROVED' ? branch.address : branch.status === 'PENDING' ? 'Pendiente de aprobación' : 'Rechazada'}</small>
                 </button>
               ))}

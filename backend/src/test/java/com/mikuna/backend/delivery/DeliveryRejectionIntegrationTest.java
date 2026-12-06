@@ -55,6 +55,10 @@ class DeliveryRejectionIntegrationTest extends DeliveryTestSupport {
 
         assertThat(orderStatus(id)).isEqualTo("READY");
         assertThat(courierOf(id)).isNull();
+        // El cliente vuelve a ver «Listo para recoger»: ya no hay repartidor asignado.
+        tracking(token, id).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("READY"))
+                .andExpect(jsonPath("$.stages[?(@.status == 'ASSIGNED')]").isEmpty())
+                .andExpect(jsonPath("$.stages[?(@.status == 'READY')]").isNotEmpty());
         assertThat(jdbc.queryForObject("select count(*) from pedidos where status in ('REJECTED','CANCELLED')",
                 Integer.class)).isZero();
         var rejectionB = changesOf(id).get(changesOf(id).size() - 1);

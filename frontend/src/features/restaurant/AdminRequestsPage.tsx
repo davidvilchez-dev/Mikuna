@@ -116,15 +116,23 @@ export function AdminRequestsPage() {
         <ul className="adm-cards">
           {state.items.map((item) => (
             <li key={item.id}>
-              <div className="adm-cards-head">
-                <h2>{item.name}</h2>
+              <div className="adm-rq-cover" aria-hidden="true">
+                {item.coverUrl && <img src={item.coverUrl} alt="" loading="lazy" />}
+              </div>
+              <div className="adm-rq-body">
+              <div className="adm-rq-head">
+                <span className="adm-rq-logo">
+                  {item.logoUrl ? <img src={item.logoUrl} alt={`Logo de ${item.name}`} loading="lazy" /> : item.name.charAt(0).toUpperCase()}
+                </span>
+                <div className="adm-rq-title">
+                  <h2>{item.name}</h2>
+                  <span className="adm-rq-meta">{item.category} · {item.zone}</span>
+                </div>
                 <Badge tone={item.status === 'APPROVED' ? 'ok' : item.status === 'REJECTED' ? 'bad' : 'warn'}>
                   {item.status === 'APPROVED' ? 'Aprobado' : item.status === 'REJECTED' ? 'Rechazado' : 'Pendiente'}
                 </Badge>
               </div>
               <dl className="adm-facts">
-                <div><dt>Categoría</dt><dd>{item.category}</dd></div>
-                <div><dt>Zona</dt><dd>{item.zone}</dd></div>
                 <div><dt>Dirección</dt><dd>{item.address}</dd></div>
                 <div><dt>Teléfono</dt><dd>{item.phone}</dd></div>
                 <div><dt>Titular</dt><dd>{item.ownerName} ({item.ownerEmail})</dd></div>
@@ -156,6 +164,7 @@ export function AdminRequestsPage() {
                   </div>
                 </div>
               )}
+              </div>
             </li>
           ))}
         </ul>

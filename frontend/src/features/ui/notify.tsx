@@ -1,7 +1,5 @@
 import { toast, type TypeOptions } from 'react-toastify'
 
-/** Duración corta: el aviso confirma la acción y se va solo. */
-const SHORT = 2600
 const LONG = 5000
 
 /**
@@ -17,15 +15,16 @@ function show(type: TypeOptions, message: string, autoClose: number) {
   toast(message, { type, autoClose, toastId })
 }
 
+/** Las confirmaciones de éxito ya no se muestran (eran ruido): la propia pantalla cambia. Solo se avisan los errores. */
 export function notifySuccess(message: string) {
-  show('success', message, SHORT)
+  void message // sin aviso
 }
 
 export function notifyError(message: string) {
   show('error', message, LONG)
 }
 
-/** Confirmación breve de «agregado al carrito». */
-export function notifyAddedToCart(productName: string, quantity = 1) {
-  show('success', quantity > 1 ? `${quantity} × ${productName} agregados al carrito` : `${productName} agregado al carrito`, SHORT)
+/** «Agregado al carrito»: el contador del carrito ya lo refleja, no se muestra aviso. */
+export function notifyAddedToCart(...args: [productName: string, quantity?: number]) {
+  void args // sin aviso
 }

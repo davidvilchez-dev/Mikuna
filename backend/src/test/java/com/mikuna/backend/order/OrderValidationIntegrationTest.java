@@ -93,16 +93,16 @@ class OrderValidationIntegrationTest extends OrderTestSupport {
     @Test
     void siCambioUnPrecioSePideConfirmarDeNuevoConElResumenVigente() throws Exception {
         jdbc.update("update productos set price = 30.00 where id = ?", lomo);
-        // 2 x 30.00 = 60.00 + 5.00 + comisión 3.00 = 68.00
+        // 2 x 30.00 = 60.00 + 5.00 de envío = 65.00 (la comisión no se suma)
         confirm(token, "k10", body(TOTAL)).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("AMOUNTS_CHANGED"))
-                .andExpect(jsonPath("$.checkout.cart.totals.total").value(68.0))
+                .andExpect(jsonPath("$.checkout.cart.totals.total").value(65.0))
                 .andExpect(jsonPath("$.checkout.ready").value(true));
 
         assertRejectedWithoutSideEffects();
 
-        confirm(token, "k11", body("68.00")).andExpect(status().isCreated())
-                .andExpect(jsonPath("$.totals.total").value(68.0));
+        confirm(token, "k11", body("65.00")).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.totals.total").value(65.0));
     }
 
     @Test
@@ -113,6 +113,6 @@ class OrderValidationIntegrationTest extends OrderTestSupport {
         assertRejectedWithoutSideEffects();
 
         confirm(token, "k13", body(TOTAL)).andExpect(status().isCreated());
-        verify(stripeGateway).authorize(org.mockito.ArgumentMatchers.eq(5225L), any(), any(), any(), any());
+        verify(stripeGateway).authorize(org.mockito.ArgumentMatchers.eq(5000L), any(), any(), any(), any());
     }
 }

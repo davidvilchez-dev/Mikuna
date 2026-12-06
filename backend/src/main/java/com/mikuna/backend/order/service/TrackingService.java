@@ -69,13 +69,15 @@ public class TrackingService {
 
     /**
      * Una etapa por estado alcanzado, con la fecha de su última vez. El retroceso por rechazo del repartidor
-     * (Asignado a Listo) no es una etapa nueva: la entrega solo se reasigna.
+     * (Asignado a Listo) no es una etapa nueva, pero sí quita «Repartidor asignado»: ya no hay repartidor y el
+     * cliente vuelve a ver «Listo para recoger» hasta que la entrega se reasigne.
      */
     private List<TrackingResponse.Stage> stages(Order order) {
         Map<OrderStatus, Instant> reached = new LinkedHashMap<>();
         reached.put(OrderStatus.PENDING, order.getCreatedAt());
         for (OrderStatusChange change : changes.findByOrderIdOrderByChangedAtAsc(order.getId())) {
             if (change.getFromStatus() == OrderStatus.ASSIGNED && change.getToStatus() == OrderStatus.READY) {
+                reached.remove(OrderStatus.ASSIGNED);
                 continue;
             }
             reached.put(change.getToStatus(), change.getChangedAt());

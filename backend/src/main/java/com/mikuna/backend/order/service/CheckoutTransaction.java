@@ -139,9 +139,12 @@ public class CheckoutTransaction {
         return OrderResponse.of(order, paymentStatus(order), Instant.now(clock), cancellation(order));
     }
 
-    /** Quién canceló y por qué, del último cambio de estado (spec 014); nulo si el pedido no está Cancelado. */
+    /**
+     * Quién canceló o rechazó y por qué, del último cambio de estado (spec 014); nulo si el pedido no está
+     * Cancelado ni Rechazado. En un rechazo, el motivo es el que escribió el restaurante.
+     */
     private OrderResponse.Cancellation cancellation(Order order) {
-        if (order.getStatus() != OrderStatus.CANCELLED) {
+        if (order.getStatus() != OrderStatus.CANCELLED && order.getStatus() != OrderStatus.REJECTED) {
             return null;
         }
         return changes.findFirstByOrderIdOrderByChangedAtDesc(order.getId())

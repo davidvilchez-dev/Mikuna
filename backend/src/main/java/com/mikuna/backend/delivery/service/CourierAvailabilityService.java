@@ -32,6 +32,20 @@ public class CourierAvailabilityService {
         return AvailabilityResponse.of(availability.findById(courierId).orElse(null));
     }
 
+    /** Cambia cómo recibe entregas. Al pasar a automático, si está en línea se le asigna la pendiente más antigua. */
+    @Transactional
+    public AvailabilityResponse setMode(UUID courierId, String mode) {
+        Instant now = Instant.now(clock);
+        CourierAvailability row = availability.findByIdForUpdate(courierId)
+                .orElseGet(() -> new CourierAvailability(courierId, now));
+        row.setAssignmentMode(mode, now);
+        availability.save(row);
+        if (row.isAvailable() && row.isAutomatic()) {
+            AfterCommit.run(() -> dispatcher.courierBecameFree(courierId));
+        }
+        return AvailabilityResponse.of(row);
+    }
+
     @Transactional
     public AvailabilityResponse set(UUID courierId, boolean available) {
         Instant now = Instant.now(clock);

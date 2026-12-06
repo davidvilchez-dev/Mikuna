@@ -57,7 +57,7 @@ class CourierServicesTest {
     @BeforeEach
     void setUp() {
         deliveryService = new CourierDeliveryService(orders, deliveries, rejections, availability, orderStatus, restaurants,
-                dispatcher, payments, CLOCK);
+                dispatcher, payments, mock(DeliveryAssignmentService.class), CLOCK);
         availabilityService = new CourierAvailabilityService(availability, dispatcher, CLOCK);
         order = OrderTransitionTest.orderIn(OrderStatus.ASSIGNED);
         delivery = new Delivery(order.getId(), NOW);

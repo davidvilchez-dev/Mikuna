@@ -101,9 +101,9 @@ export function SalesHistoryPage() {
           <div className="rv-stats">
             <div className="rv-sales">
               <span className="rv-sales-icon"><AppIcon name="chart" /></span>
-              <small>Ventas · {RANGE_LABELS[preset].toLowerCase()}</small>
-              <strong>{formatPrice(summary.sales)}</strong>
-              <span>Solo el valor de los productos; no incluye envío ni comisión del servicio.</span>
+              <small>Recibes · {RANGE_LABELS[preset].toLowerCase()}</small>
+              <strong>{formatPrice(summary.net)}</strong>
+              <span>Ventas {formatPrice(summary.sales)} − comisión de Mikuna {formatPrice(summary.commission)}. No incluye el envío.</span>
             </div>
             <div className="rv-mini"><small>Pedidos atendidos</small><strong>{summary.orders}</strong></div>
             <div className="rv-mini"><small>Ticket promedio</small><strong>{formatPrice(summary.average)}</strong></div>
@@ -131,7 +131,7 @@ export function SalesHistoryPage() {
                         <p>{item.lines.map((line) => `${line.quantity}× ${line.name}`).join(', ')}</p>
                         <div className="rv-row-foot">
                           <small>{dateFormat.format(new Date(item.createdAt))}{item.customerName ? ` · ${item.customerName}` : ''}</small>
-                          <b>{formatPrice(item.totals?.subtotal ?? 0)}</b>
+                          <b title={`Productos ${formatPrice(item.totals?.subtotal ?? 0)} − comisión ${formatPrice(item.totals?.commission ?? 0)}`}>{formatPrice((item.totals?.subtotal ?? 0) - (item.totals?.commission ?? 0))}</b>
                         </div>
                       </li>
                     ))}

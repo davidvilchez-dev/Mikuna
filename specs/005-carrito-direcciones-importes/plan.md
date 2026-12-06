@@ -49,7 +49,7 @@ líneas de negocio; Vitest para validación de dirección y cantidad. Sin Playwr
 **Constraints**:
 - Cliente propietario, precios, importes y restaurante del carrito nunca se aceptan del cliente
   (Jackson estricto: campo desconocido → 400).
-- Importes solo en servidor (nunca del cliente) y solo en `BigDecimal`, sin `double` ni `float`: precio × cantidad exacto; la comisión se redondea una vez (`setScale(2, RoundingMode.HALF_UP)`); total = subtotal + envío + comisión ya redondeados; todo se serializa con dos decimales. Spec 006 no debe reutilizar estos valores: debe recalcularlos con `CartPricing` al confirmar.
+- Importes solo en servidor (nunca del cliente) y solo en `BigDecimal`, sin `double` ni `float`: precio × cantidad exacto; la comisión se redondea una vez (`setScale(2, RoundingMode.HALF_UP)`); total = subtotal + envío ya redondeados (la comisión se guarda aparte, a cargo del restaurante); todo se serializa con dos decimales. Spec 006 no debe reutilizar estos valores: debe recalcularlos con `CartPricing` al confirmar.
 - Tarifa de envío, porcentaje de comisión y distritos cubiertos son **configuración** (no hay
   valores por defecto en la constitución): `mikuna.delivery.*` leídos de `backend/.env`; sin ellos
   el arranque falla con un mensaje claro. Las pruebas fijan valores de prueba.

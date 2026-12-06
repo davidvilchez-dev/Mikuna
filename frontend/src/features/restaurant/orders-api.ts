@@ -7,7 +7,7 @@ const BASE = '/api/restaurant/orders'
 export interface RestaurantOrder {
   id: string
   status: OrderStatus
-  lines: { productId: string; name: string; unitPrice: number; quantity: number; lineTotal: number }[]
+  lines: { productId: string; name: string; imageUrl?: string | null; unitPrice: number; quantity: number; lineTotal: number }[]
   delivery: { label: string | null; street: string; district: string; reference: string | null; contactPhone: string | null }
   totals: { subtotal: number; deliveryFee: number; commission: number; total: number }
   payment: { method: 'CARD' | 'CASH'; status: 'AUTHORIZED' | 'CAPTURED' | 'RELEASED' }
@@ -32,6 +32,11 @@ export function listOrders(token: string, status: OrderStatus): Promise<Restaura
  */
 export function listAssignedOrders(token: string): Promise<RestaurantOrder[]> {
   return listOrders(token, 'ASSIGNED').catch(() => [])
+}
+
+/** Pedidos nuevos de cada sucursal de la cuenta (id de la sucursal → cantidad). Complementario: si falla, queda vacío. */
+export function pendingCounts(token: string): Promise<Record<string, number>> {
+  return apiRequest<Record<string, number>>(BASE + '/pending-counts', { headers: { Authorization: 'Bearer ' + token } }).catch(() => ({}))
 }
 
 /** Una acción sobre un pedido propio; solo el rechazo admite un motivo opcional. */

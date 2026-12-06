@@ -32,7 +32,7 @@ constitución, **U** = usuario o spec, **P** = este plan.
   - `subtotal = Σ precio vigente × cantidad` de las líneas elegibles.
   - `deliveryFee` = tarifa fija configurada si hay dirección válida seleccionada; si no, pendiente.
   - `commission = round(subtotal × commissionRate / 100, 2, HALF_UP)`.
-  - `total = subtotal + deliveryFee + commission`.
+  - `total = subtotal + deliveryFee` (la comisión la asume el restaurante y no entra en el total).
   - Con carrito vacío o sin líneas elegibles, todo vale `0.00`.
   Se calcula en el servidor con `BigDecimal`; el cliente nunca envía importes. Se redondea una sola
   vez (la comisión) y el total suma componentes ya redondeados, por lo que no hay diferencias de

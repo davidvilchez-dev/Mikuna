@@ -27,7 +27,7 @@ class CartPricingTest {
         assertThat(totals.subtotal()).isEqualByComparingTo("57.00");
         assertThat(totals.deliveryFee()).isEqualByComparingTo("5.00");
         assertThat(totals.commission()).isEqualByComparingTo("2.85");
-        assertThat(totals.total()).isEqualByComparingTo("64.85");
+        assertThat(totals.total()).isEqualByComparingTo("62.00");
         assertThat(totals.pending()).isNull();
     }
 
@@ -71,10 +71,10 @@ class CartPricingTest {
     }
 
     @Test
-    void elTotalEsLaSumaExactaDeSusComponentesRedondeados() {
+    void elTotalEsSubtotalMasEnvioYNoIncluyeLaComision() {
         for (String subtotal : List.of("0.01", "9.99", "33.33", "123.45", "9999.99")) {
             TotalsResponse t = pricing("3.50", "7.5").compute(lines(subtotal), true);
-            assertThat(t.total()).isEqualTo(t.subtotal().add(t.deliveryFee()).add(t.commission()));
+            assertThat(t.total()).isEqualTo(t.subtotal().add(t.deliveryFee()));
         }
     }
 

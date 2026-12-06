@@ -18,8 +18,8 @@ la spec 004 (catálogo de productos y su consulta). Fuera de alcance: confirmaci
 - Q: ¿Cómo se define la zona de reparto cubierta? → A: Lista de distritos atendidos (decisión del
   usuario).
 - Q: ¿Cómo se calcula el costo de envío? → A: Tarifa fija (decisión del usuario).
-- Q: ¿Cómo se calcula la comisión y quién la asume? → A: Porcentaje del subtotal, cargo adicional
-  al cliente que suma al total (decisión del usuario).
+- Q: ¿Cómo se calcula la comisión y quién la asume? → A: Porcentaje del subtotal, a cargo del
+  restaurante (se descuenta de lo que recibe); el cliente no la paga (decisión del usuario, revisada el 2026-12-06).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -110,8 +110,8 @@ cambiar cantidades, productos y dirección y verificar que se recalculan cada ve
    calculados con las reglas vigentes: el envío es una tarifa fija en soles para todo pedido con
    dirección válida.
 3. **Given** el cálculo de la comisión, **When** se muestra el resumen, **Then** la comisión es un
-   porcentaje del subtotal, se muestra como cargo adicional al cliente y se suma al monto total:
-   total = subtotal + envío + comisión.
+   porcentaje del subtotal, la asume el restaurante, no se muestra al cliente ni se suma al monto total:
+   total = subtotal + envío. El restaurante ve su neto (subtotal − comisión) y el admin la ve por pedido.
 4. **Given** un carrito sin dirección seleccionada, **When** el cliente consulta el resumen, **Then**
    ve el subtotal y se le indica que falta seleccionar una dirección; el envío, la comisión y el total
    quedan pendientes.

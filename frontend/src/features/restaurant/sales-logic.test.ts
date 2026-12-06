@@ -10,11 +10,11 @@ const item = (status: HistoryItem['status'], subtotal: number): HistoryItem => (
 describe('summarize', () => {
   it('suma solo los productos de pedidos aceptados o entregados', () => {
     const result = summarize([item('DELIVERED', 40), item('PREPARING', 20.5), item('PENDING', 99), item('REJECTED', 30), item('CANCELLED', 10)])
-    expect(result).toEqual({ sales: 60.5, orders: 2, average: 30.25, lost: 2 })
+    expect(result).toEqual({ sales: 60.5, commission: 2, net: 58.5, orders: 2, average: 30.25, lost: 2 })
   })
 
   it('sin pedidos todo queda en cero', () => {
-    expect(summarize([])).toEqual({ sales: 0, orders: 0, average: 0, lost: 0 })
+    expect(summarize([])).toEqual({ sales: 0, commission: 0, net: 0, orders: 0, average: 0, lost: 0 })
   })
 })
 

@@ -25,8 +25,12 @@ export function rangeFor(preset: RangePreset, now: Date): { from: string; to: st
 }
 
 export interface SalesSummary {
-  /** Valor de los productos vendidos; no incluye envío ni comisión del servicio. */
+  /** Valor de los productos vendidos (bruto); no incluye el envío. */
   sales: number
+  /** Comisión de Mikuna sobre esas ventas; la asume el restaurante. */
+  commission: number
+  /** Lo que recibe el restaurante: ventas menos comisión. */
+  net: number
   orders: number
   average: number
   lost: number
@@ -34,13 +38,16 @@ export interface SalesSummary {
 
 export function summarize(items: readonly HistoryItem[]): SalesSummary {
   let sales = 0
+  let commission = 0
   let orders = 0
   let lost = 0
   for (const item of items) {
     if (SALE_STATUSES.includes(item.status)) {
       orders += 1
       sales += item.totals?.subtotal ?? 0
+      commission += item.totals?.commission ?? 0
     } else if (LOST_STATUSES.includes(item.status)) lost += 1
   }
-  return { sales: Math.round(sales * 100) / 100, orders, average: orders ? Math.round((sales / orders) * 100) / 100 : 0, lost }
+  const round = (value: number) => Math.round(value * 100) / 100
+  return { sales: round(sales), commission: round(commission), net: round(sales - commission), orders, average: orders ? Math.round((sales / orders) * 100) / 100 : 0, lost }
 }

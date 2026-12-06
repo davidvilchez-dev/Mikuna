@@ -37,7 +37,7 @@ valores de `mikuna.delivery.*` de `src/test/resources/application.properties`.
 4. En `/carrito`, cambiar una cantidad a `0`, `-1` y `21` (se rechazan sin cambios) y a `3` (se
    actualiza); eliminar una línea (desaparece).
 5. Sin dirección seleccionada: solo se ve el subtotal y un aviso de que falta la dirección.
-   Seleccionar una dirección (aparecen envío, comisión y total = subtotal + envío + comisión).
+   Seleccionar una dirección (aparecen envío y total = subtotal + envío; la comisión no se muestra al cliente).
    Cambiar cantidades y de dirección (los importes se recalculan cada vez).
 6. Con el restaurante: marcar un producto del carrito como no disponible o pausar el restaurante
    (la línea del cliente sale como no disponible y no suma). Cambiar el precio (el carrito muestra el

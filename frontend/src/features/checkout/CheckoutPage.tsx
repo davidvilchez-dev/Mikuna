@@ -91,8 +91,7 @@ function CheckoutView({ checkout, token, onRefresh, onFailure }: ViewProps) {
         <h2 id="checkout-totals-title">Importes</h2>
         <dl className="cart-totals">
           <div><dt>Subtotal</dt><dd>{formatPrice(totals.subtotal)}</dd></div>
-          <div><dt>Envío</dt><dd>{totals.deliveryFee === null ? '-' : formatPrice(totals.deliveryFee)}</dd></div>
-          <div><dt>Tarifa de servicio</dt><dd>{totals.commission === null ? '-' : formatPrice(totals.commission)}</dd></div>
+          <div><dt>Envío (Delivery)</dt><dd>{totals.deliveryFee === null ? '-' : formatPrice(totals.deliveryFee)}</dd></div>
           <div className="cart-total"><dt>Total</dt><dd>{totals.total === null ? '-' : formatPrice(totals.total)}</dd></div>
         </dl>
         <p className="auth-hint">Con tarjeta se reserva el monto y solo se cobra cuando el restaurante acepte el pedido. En efectivo pagas al recibir.</p>

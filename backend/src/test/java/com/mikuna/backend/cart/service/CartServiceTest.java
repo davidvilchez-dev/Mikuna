@@ -266,7 +266,7 @@ class CartServiceTest {
         assertThat(response.totals().subtotal()).isEqualByComparingTo("40.00");
         assertThat(response.totals().deliveryFee()).isEqualByComparingTo("5.00");
         assertThat(response.totals().commission()).isEqualByComparingTo("2.00");
-        assertThat(response.totals().total()).isEqualByComparingTo("47.00");
+        assertThat(response.totals().total()).isEqualByComparingTo("45.00");
     }
 
     @Test

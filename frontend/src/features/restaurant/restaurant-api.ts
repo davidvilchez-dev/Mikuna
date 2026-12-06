@@ -37,6 +37,8 @@ export interface Restaurant extends RestaurantInput {
 export interface AdminRestaurant extends Restaurant {
   ownerName: string
   ownerEmail: string
+  /** Agrupa las sucursales de un mismo restaurante. */
+  ownerId: string
 }
 
 const ME = '/api/restaurant/me'

@@ -138,3 +138,32 @@
 .cr-share-denied, .cr-share-error { border-color: color-mix(in srgb, #B42318 35%, transparent); background: #FEF3F2; }
 .cr-share-denied .cr-share-icon, .cr-share-error .cr-share-icon { background: #FEE4E2; color: #B42318; }
 .app-shell .cr-share .auth-submit { width: auto; min-height: 44px; padding: 0 20px; }
+
+/* ---------- Cómo recibir pedidos: automático o elegir ---------- */
+.cr-mode { display: grid; gap: 8px; }
+.cr-mode > small { color: var(--color-mikuna-gray); font-size: 13px; font-weight: 700; }
+.cr-mode-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cr-mode-options button {
+  display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--app-border); border-radius: 14px; background: var(--color-mikuna-white);
+  color: var(--color-mikuna-indigo); font: inherit; text-align: left; cursor: pointer;
+}
+.cr-mode-options button span { color: var(--color-mikuna-gray); font-size: 13px; }
+.cr-mode-options button[aria-pressed='true'] { border-color: var(--color-mikuna-orange); background: var(--color-mikuna-peach); }
+.cr-mode-options button[aria-pressed='true'] strong { color: var(--color-mikuna-orange-deep); }
+.cr-mode-options button:disabled { opacity: 0.6; cursor: progress; }
+.cr-mode-options button:focus-visible { outline: 3px solid var(--color-mikuna-indigo); outline-offset: 2px; }
+
+.cr-offers { display: grid; gap: 12px; }
+.cr-offers h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 18px; }
+.cr-offers h2 span { padding: 1px 9px; border-radius: 999px; background: var(--color-mikuna-orange); color: #fff; font-size: 13px; }
+.cr-offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 18px; border: 1px solid var(--app-border); border-radius: 16px; background: var(--color-mikuna-white); }
+.cr-offer-main { display: grid; flex: 1 1 260px; gap: 3px; min-width: 0; }
+.cr-offer-main > span { color: var(--color-mikuna-gray); font-size: 14px; overflow-wrap: anywhere; }
+.cr-offer-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.cr-offer-tags em { padding: 3px 10px; border-radius: 999px; background: #F3FBF6; color: #067647; font-size: 13px; font-style: normal; font-weight: 700; }
+.cr-offer-tags em:first-child { background: #F1F2F4; color: var(--color-mikuna-indigo); }
+.cr-offer-tags .cr-offer-cash { background: var(--color-mikuna-peach); color: var(--color-mikuna-orange-deep); }
+.cr-offer-side { display: grid; justify-items: end; gap: 4px; }
+.cr-offer-side small { color: var(--color-mikuna-gray); font-size: 12px; }
+.cr-offer-side > strong { font-size: 22px; line-height: 1.1; }
+@media (max-width: 560px) { .cr-mode-options { grid-template-columns: 1fr; } .cr-offer-side { justify-items: stretch; width: 100%; } }

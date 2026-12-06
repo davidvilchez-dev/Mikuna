@@ -1,17 +1,25 @@
 package com.mikuna.backend.order.controller;
 
+import com.mikuna.backend.catalog.model.Product;
+import com.mikuna.backend.catalog.repository.ProductRepository;
 import com.mikuna.backend.common.exception.OrderConflictException;
 import com.mikuna.backend.common.exception.RegistrationValidationException;
 import com.mikuna.backend.common.security.AccountPrincipal;
 import com.mikuna.backend.order.dto.DecisionRequest;
 import com.mikuna.backend.order.dto.RestaurantOrderResponse;
 import com.mikuna.backend.order.model.OrderStatus;
+import com.mikuna.backend.order.model.Order;
+import com.mikuna.backend.order.repository.OrderRepository;
 import com.mikuna.backend.order.service.OrderStatusService;
+import com.mikuna.backend.restaurant.model.Restaurant;
+import com.mikuna.backend.restaurant.repository.RestaurantRepository;
 import jakarta.validation.Valid;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -34,17 +42,39 @@ public class RestaurantOrderController {
 
     private final OrderStatusService service;
     private final Clock clock;
+    private final ProductRepository products;
+    private final OrderRepository orders;
+    private final RestaurantRepository restaurants;
 
-    public RestaurantOrderController(OrderStatusService service, Clock clock) {
+    public RestaurantOrderController(OrderStatusService service, Clock clock, ProductRepository products,
+            OrderRepository orders, RestaurantRepository restaurants) {
         this.service = service;
         this.clock = clock;
+        this.products = products;
+        this.orders = orders;
+        this.restaurants = restaurants;
     }
 
     @GetMapping
     public List<RestaurantOrderResponse> list(@AuthenticationPrincipal AccountPrincipal principal,
             @RequestParam(name = "status", defaultValue = "PENDING") String status) {
-        return service.list(principal.id(), parse(status)).stream().map(this::response)
-                .toList();
+        List<OrderStatusService.Result> results = service.list(principal.id(), parse(status));
+        Map<UUID, String> images = images(results.stream().map(OrderStatusService.Result::order).toList());
+        return results.stream().map(result -> response(result, images)).toList();
+    }
+
+    /** Pedidos pendientes de cada sucursal de la cuenta (id de la sucursal → cantidad), para avisar en el selector. */
+    @GetMapping("/pending-counts")
+    public Map<UUID, Long> pendingCounts(@AuthenticationPrincipal AccountPrincipal principal) {
+        List<UUID> ids = restaurants.findByOwnerIdOrderBySubmittedAtAsc(principal.id()).stream()
+                .map(Restaurant::getId).toList();
+        Map<UUID, Long> counts = new HashMap<>();
+        if (!ids.isEmpty()) {
+            for (Object[] row : orders.countByRestaurantAndStatus(ids, OrderStatus.PENDING)) {
+                counts.put((UUID) row[0], (Long) row[1]);
+            }
+        }
+        return counts;
     }
 
     @GetMapping("/{id}")
@@ -112,6 +142,25 @@ public class RestaurantOrderController {
     }
 
     private RestaurantOrderResponse response(OrderStatusService.Result result) {
-        return RestaurantOrderResponse.of(result.order(), result.payment(), Instant.now(clock));
+        return response(result, images(List.of(result.order())));
+    }
+
+    private RestaurantOrderResponse response(OrderStatusService.Result result, Map<UUID, String> images) {
+        return RestaurantOrderResponse.of(result.order(), result.payment(), Instant.now(clock), images);
+    }
+
+    /** Foto actual de cada plato de los pedidos, en una sola consulta; los platos sin imagen no aparecen. */
+    private Map<UUID, String> images(List<Order> list) {
+        Set<UUID> ids = new java.util.HashSet<>();
+        list.forEach(order -> order.getLines().forEach(line -> ids.add(line.getProductId())));
+        Map<UUID, String> images = new HashMap<>();
+        if (!ids.isEmpty()) {
+            for (Product product : products.findAllById(ids)) {
+                if (product.getImageUrl() != null) {
+                    images.put(product.getId(), product.getImageUrl());
+                }
+            }
+        }
+        return images;
     }
 }

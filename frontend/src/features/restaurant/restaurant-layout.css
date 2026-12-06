@@ -111,3 +111,8 @@
   .rl-open { padding-left: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .rl-nav a { transition: none; } }
+
+/* Aviso de pedidos nuevos en otras sucursales */
+.rl-branch-alert { flex-shrink: 0; margin-left: auto; }
+.rl-branch-item strong { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rl-branch-count { flex-shrink: 0; }

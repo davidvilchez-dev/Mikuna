@@ -5,9 +5,30 @@ import type { Position } from './location-sender'
 
 const BASE = '/api/courier'
 
+/** AUTO: Mikuna te asigna el siguiente pedido. MANUAL: tú eliges de la lista de pedidos disponibles. */
+export type AssignmentMode = 'AUTO' | 'MANUAL'
+
 export interface Availability {
   available: boolean
   freeSince: string | null
+  /** Servidores anteriores no lo envían: se toma como automático. */
+  mode?: AssignmentMode
+}
+
+/** Pedido listo para recoger que el repartidor puede tomar (modo «elegir»). */
+export interface AvailableDelivery {
+  orderId: string
+  restaurantName: string
+  restaurantAddress: string | null
+  restaurantZone: string | null
+  deliveryStreet: string
+  deliveryDistrict: string
+  /** Lo que gana el repartidor por el envío. */
+  deliveryFee: number
+  /** Monto a cobrar si el pago es en efectivo; null si ya está pagado con tarjeta. */
+  cashToCollect: number | null
+  itemCount: number
+  readyAt: string | null
 }
 
 export interface CourierDelivery {
@@ -46,6 +67,24 @@ export function setAvailability(token: string, available: boolean): Promise<Avai
     headers: { ...headers(token), 'Content-Type': 'application/json' },
     body: JSON.stringify({ available }),
   })
+}
+
+export function setAssignmentMode(token: string, mode: AssignmentMode): Promise<Availability> {
+  return apiRequest(BASE + '/assignment-mode', {
+    method: 'PUT',
+    headers: { ...headers(token), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mode }),
+  })
+}
+
+/** Pedidos disponibles para tomar. Complementario: si el servidor no lo admite o falla, queda una lista vacía. */
+export function listAvailableDeliveries(token: string): Promise<AvailableDelivery[]> {
+  return apiRequest<AvailableDelivery[]>(BASE + '/deliveries/available', { headers: headers(token) }).catch(() => [])
+}
+
+/** Toma un pedido disponible; si otro repartidor se adelantó, el servidor responde 409. */
+export function claimDelivery(token: string, orderId: string): Promise<CourierDelivery> {
+  return apiRequest(BASE + '/deliveries/' + encodeURIComponent(orderId) + '/claim', { method: 'POST', headers: headers(token) })
 }
 
 /** Ubicación vigente del repartidor con una entrega en curso (RF-26); el servidor la asocia a su entrega. */

@@ -60,7 +60,7 @@ class CourierHistoryIntegrationTest extends HistoryTestSupport {
                 .andExpect(jsonPath("$.items[0].canRate").value(false));
 
         String body = history(courierToken, COURIER_HISTORY, "").andReturn().getResponse().getContentAsString();
-        assertThat(body).doesNotContain("commission").doesNotContain("subtotal").doesNotContain("52.25")
+        assertThat(body).doesNotContain("commission").doesNotContain("subtotal").doesNotContain("50.00")
                 .doesNotContain("22.5").doesNotContain("45.0").doesNotContain("phone").doesNotContain("Phone");
     }
 

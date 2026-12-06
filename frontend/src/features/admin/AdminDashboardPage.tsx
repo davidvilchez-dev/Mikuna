@@ -4,6 +4,7 @@ import { ApiError, errorMessage } from '../auth/auth-api'
 import { AuthLayout } from '../auth/AuthLayout'
 import { useSession } from '../auth/RequireSession'
 import { listPending } from '../delivery/admin-deliveries-api'
+import { listRestaurants } from '../restaurant/restaurant-api'
 import { listOrders, countOf, type OrderSummary } from './admin-api'
 import { AdminLayout } from './AdminLayout'
 import { Badge, EmptyState, ErrorState, Icon, LoadingBlock, type IconName } from './admin-ui'
@@ -14,6 +15,7 @@ interface Metrics {
   users: number
   customers: number
   restaurantsApproved: number
+  branchesApproved: number
   restaurantsPending: number
   couriersActive: number
   orders: number
@@ -33,10 +35,10 @@ const number = new Intl.NumberFormat('es-PE')
 
 async function loadMetrics(token: string): Promise<Metrics> {
   // Todo sale de los listados que el backend ya expone: se pide una fila por consulta y se lee el total.
-  const [users, customers, restaurantsApproved, restaurantsPending, couriersActive, orders, deliveries, recent, ...statuses] = await Promise.all([
+  const [users, customers, approvedList, restaurantsPending, couriersActive, orders, deliveries, recent, ...statuses] = await Promise.all([
     countOf(token, '/api/admin/users'),
     countOf(token, '/api/admin/users', { role: 'CUSTOMER' }),
-    countOf(token, '/api/admin/restaurants/search', { registration: 'APPROVED' }),
+    listRestaurants(token, 'APPROVED'),
     countOf(token, '/api/admin/restaurants/search', { registration: 'PENDING' }),
     countOf(token, '/api/admin/couriers', { operation: 'ACTIVE' }),
     countOf(token, '/api/admin/orders'),
@@ -46,7 +48,7 @@ async function loadMetrics(token: string): Promise<Metrics> {
   ])
   const byStatus = Object.fromEntries(ORDER_STATUSES.map((status, index) => [status, statuses[index]])) as Record<OrderStatus, number>
   return {
-    users, customers, restaurantsApproved, restaurantsPending, couriersActive, orders, byStatus,
+    users, customers, restaurantsApproved: new Set(approvedList.map((r) => r.ownerId)).size, branchesApproved: approvedList.length, restaurantsPending, couriersActive, orders, byStatus,
     pendingDeliveries: deliveries.length,
     recent: recent.items.slice(0, 6),
   }
@@ -115,7 +117,7 @@ function Content({ metrics }: { metrics: Metrics }) {
         <Stat icon="inbox" label="Solicitudes pendientes" value={metrics.restaurantsPending} to="/admin/solicitudes" tone={metrics.restaurantsPending > 0 ? 'accent' : undefined} hint="Restaurantes por aprobar" />
         <Stat icon="truck" label="Entregas por asignar" value={metrics.pendingDeliveries} to="/admin/entregas" tone={metrics.pendingDeliveries > 0 ? 'accent' : undefined} hint="Sin repartidor o inhabilitado" />
         <Stat icon="receipt" label="Pedidos totales" value={metrics.orders} to="/admin/pedidos" hint={`${number.format(metrics.byStatus.DELIVERED)} entregados`} />
-        <Stat icon="store" label="Restaurantes aprobados" value={metrics.restaurantsApproved} to="/admin/cuentas" hint="Publicados en la plataforma" />
+        <Stat icon="store" label="Restaurantes aprobados" value={metrics.restaurantsApproved} to="/admin/cuentas" hint={`${number.format(metrics.branchesApproved)} ${metrics.branchesApproved === 1 ? 'sucursal publicada' : 'sucursales publicadas'}`} />
         <Stat icon="scooter" label="Repartidores activos" value={metrics.couriersActive} to="/admin/cuentas" hint="Candidatos a entregas" />
         <Stat icon="users" label="Usuarios" value={metrics.users} to="/admin/cuentas" hint={`${number.format(metrics.customers)} clientes`} />
       </dl>

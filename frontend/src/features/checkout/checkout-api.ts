@@ -28,7 +28,7 @@ export interface Order {
   delivery: { label: string | null; street: string; district: string; reference: string | null; contactPhone: string | null }
   totals: { subtotal: number; deliveryFee: number; commission: number; total: number }
   payment: { method: string; status: PaymentStatus }
-  /** Solo en un pedido Cancelado: quién lo canceló (CUSTOMER, RESTAURANT, SYSTEM o ADMIN) y el motivo (spec 014). */
+  /** Solo en un pedido Cancelado o Rechazado: quién lo canceló o rechazó (CUSTOMER, RESTAURANT, SYSTEM o ADMIN) y el motivo (spec 014). */
   cancellation?: { by: string; reason: string | null }
   createdAt: string
   options: OrderOptions

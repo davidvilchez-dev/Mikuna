@@ -1,6 +1,7 @@
 package com.mikuna.backend.delivery.service;
 
 import com.mikuna.backend.common.exception.OrderNotFoundException;
+import com.mikuna.backend.delivery.dto.AvailableDeliveryResponse;
 import com.mikuna.backend.delivery.dto.CourierDeliveryResponse;
 import com.mikuna.backend.delivery.model.Delivery;
 import com.mikuna.backend.delivery.model.DeliveryRejection;
@@ -40,13 +41,15 @@ public class CourierDeliveryService {
     private final RestaurantRepository restaurants;
     private final DeliveryDispatcher dispatcher;
     private final PaymentService paymentService;
+    private final DeliveryAssignmentService assignment;
     private final Clock clock;
 
     public CourierDeliveryService(OrderRepository orders, DeliveryRepository deliveries,
             DeliveryRejectionRepository rejections, CourierAvailabilityRepository availability,
             OrderStatusService orderStatus, RestaurantRepository restaurants, DeliveryDispatcher dispatcher,
-            PaymentService paymentService, Clock clock) {
+            PaymentService paymentService, DeliveryAssignmentService assignment, Clock clock) {
         this.paymentService = paymentService;
+        this.assignment = assignment;
         this.orders = orders;
         this.deliveries = deliveries;
         this.rejections = rejections;
@@ -63,6 +66,35 @@ public class CourierDeliveryService {
         return deliveries.findActiveByCourier(courierId, ACTIVE).stream()
                 .map(d -> orders.findById(d.getOrderId()).map(o -> CourierDeliveryResponse.of(o, d, place(o))).orElse(null))
                 .filter(r -> r != null).toList();
+    }
+
+    /**
+     * Entregas listas para recoger y sin repartidor, las más antiguas primero, sin las que este repartidor ya
+     * rechazó. Es lo que ve quien eligió «elegir mis entregas».
+     */
+    @Transactional(readOnly = true)
+    public List<AvailableDeliveryResponse> listAvailable(UUID courierId) {
+        java.util.Set<UUID> rejected = new java.util.HashSet<>(rejections.findDeliveryIdsByCourier(courierId));
+        return deliveries.findPending(OrderStatus.READY).stream().filter(d -> !rejected.contains(d.getId()))
+                .limit(DeliveryAssignmentService.MAX_PENDING)
+                .map(d -> orders.findById(d.getOrderId()).map(o -> AvailableDeliveryResponse.of(o, d, place(o))).orElse(null))
+                .filter(r -> r != null).toList();
+    }
+
+    /**
+     * El repartidor toma una entrega disponible; si ya la tomó otro o él no puede, 409. Sin transacción propia: la
+     * asignación se confirma en la suya y la entrega ya asignada se lee después con {@link #activeDelivery}.
+     */
+    public void claim(UUID courierId, UUID orderId) {
+        assignment.claim(orderId, courierId);
+    }
+
+    /** La entrega activa de ese pedido si es del repartidor; ajena o inexistente: 404. */
+    @Transactional(readOnly = true)
+    public CourierDeliveryResponse activeDelivery(UUID courierId, UUID orderId) {
+        Order order = orders.findById(orderId).orElseThrow(OrderNotFoundException::new);
+        Delivery delivery = ownDelivery(courierId, orderId);
+        return CourierDeliveryResponse.of(order, delivery, place(order));
     }
 
     /** ASSIGNED a PICKED_UP: el repartidor acepta y registra que retiró el pedido (FR-006). */

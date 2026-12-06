@@ -26,7 +26,7 @@ class HistorySnapshotIntegrationTest extends HistoryTestSupport {
                 .andExpect(jsonPath("$.items[0].lines[0].name").value("Lomo saltado"))
                 .andExpect(jsonPath("$.items[0].lines[0].unitPrice").value(22.5))
                 .andExpect(jsonPath("$.items[0].lines[0].lineTotal").value(45.0))
-                .andExpect(jsonPath("$.items[0].totals.total").value(52.25));
+                .andExpect(jsonPath("$.items[0].totals.total").value(50.00));
         history(ownerToken, RESTAURANT_HISTORY, "").andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].lines[0].name").value("Lomo saltado"))
                 .andExpect(jsonPath("$.items[0].lines[0].unitPrice").value(22.5))

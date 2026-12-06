@@ -61,7 +61,7 @@ class PaymentLifecycleIntegrationTest extends OrderTestSupport {
         List<Map<String, Object>> rows = transactions("CAPTURE");
         assertThat(rows).hasSize(1);
         assertThat(rows.get(0)).containsEntry("status", "CAPTURED").containsEntry("gateway_ref", "pi_test_1");
-        assertThat(rows.get(0).get("amount")).isEqualTo(new java.math.BigDecimal("52.25"));
+        assertThat(rows.get(0).get("amount")).isEqualTo(new java.math.BigDecimal("50.00"));
     }
 
     @Test

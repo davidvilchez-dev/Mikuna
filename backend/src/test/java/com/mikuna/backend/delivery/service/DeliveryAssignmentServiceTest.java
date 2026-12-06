@@ -65,7 +65,7 @@ class DeliveryAssignmentServiceTest {
 
     @Test
     void asignaAlPrimerCandidatoComoSistema() {
-        when(availability.findCandidateIds(delivery.getId())).thenReturn(List.of(courierA, courierB));
+        when(availability.findAutoCandidateIds(delivery.getId())).thenReturn(List.of(courierA, courierB));
         candidate(courierA, true, 1);
 
         assertThat(service.assignAutomatically(order.getId())).isTrue();
@@ -76,7 +76,7 @@ class DeliveryAssignmentServiceTest {
 
     @Test
     void saltaAlBloqueadoPorOtraAsignacionYAlQueDejoDeSerCandidato() {
-        when(availability.findCandidateIds(delivery.getId())).thenReturn(List.of(courierA, courierB));
+        when(availability.findAutoCandidateIds(delivery.getId())).thenReturn(List.of(courierA, courierB));
         candidate(courierA, false, 1);
         candidate(courierB, true, 1);
 
@@ -89,7 +89,7 @@ class DeliveryAssignmentServiceTest {
 
     @Test
     void sinCandidatosNoCambiaNada() {
-        when(availability.findCandidateIds(delivery.getId())).thenReturn(List.of());
+        when(availability.findAutoCandidateIds(delivery.getId())).thenReturn(List.of());
 
         assertThat(service.assignAutomatically(order.getId())).isFalse();
 
@@ -114,7 +114,7 @@ class DeliveryAssignmentServiceTest {
 
     @Test
     void siLaActualizacionCondicionalNoAfectaUnaFilaHayConflictoYNoSeCambiaElEstado() {
-        when(availability.findCandidateIds(delivery.getId())).thenReturn(List.of(courierA));
+        when(availability.findAutoCandidateIds(delivery.getId())).thenReturn(List.of(courierA));
         candidate(courierA, true, 1);
         when(deliveries.assignIfFree(any(), any(), any())).thenReturn(0);
 

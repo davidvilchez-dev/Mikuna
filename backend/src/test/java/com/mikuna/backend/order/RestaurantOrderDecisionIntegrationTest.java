@@ -43,10 +43,29 @@ class RestaurantOrderDecisionIntegrationTest extends OrderStatusTestSupport {
                 .andExpect(jsonPath("$[0].status").value("PENDING"))
                 .andExpect(jsonPath("$[0].payment.status").value("AUTHORIZED"))
                 .andExpect(jsonPath("$[0].lines[0].name").value("Lomo saltado"))
-                .andExpect(jsonPath("$[0].totals.total").value(52.25));
+                .andExpect(jsonPath("$[0].totals.total").value(50.00));
         list(ownerToken, "?status=REJECTED").andExpect(status().isBadRequest());
         list(ownerToken, "?status=NOPE").andExpect(status().isBadRequest());
         list(other, "").andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void laListaTraLaFotoDelPlatoYElConteoDePendientesPorSucursal() throws Exception {
+        UUID id = placeOrder("d2c");
+        jdbc.update("update productos set image_url = 'https://img.test/lomo.jpg' where id = ?", lomo);
+
+        list(ownerToken, "").andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].lines[0].imageUrl").value("https://img.test/lomo.jpg"));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get(RESTAURANT_ORDERS + "/pending-counts").header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$['" + restaurantId + "']").value(1));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get(RESTAURANT_ORDERS + "/pending-counts")).andExpect(status().isUnauthorized());
+
+        restaurantAct(id, "reject").andExpect(status().isOk());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get(RESTAURANT_ORDERS + "/pending-counts").header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$['" + restaurantId + "']").doesNotExist());
     }
 
     @Test
@@ -61,7 +80,7 @@ class RestaurantOrderDecisionIntegrationTest extends OrderStatusTestSupport {
         verify(stripeGateway, times(1)).capture("pi_test_1", "capture-" + id);
         verify(stripeGateway, never()).cancel(any(), any());
         assertThat(jdbc.queryForObject("select count(*) from transacciones_pago where order_id = ? "
-                + "and type = 'CAPTURE' and status = 'CAPTURED' and amount = 52.25", Integer.class, id)).isEqualTo(1);
+                + "and type = 'CAPTURE' and status = 'CAPTURED' and amount = 50.00", Integer.class, id)).isEqualTo(1);
     }
 
     @Test
@@ -77,6 +96,13 @@ class RestaurantOrderDecisionIntegrationTest extends OrderStatusTestSupport {
         verify(stripeGateway, never()).capture(any(), any());
         assertThat(changesOf(id)).singleElement().satisfies(row -> assertThat(row.get("reason"))
                 .isEqualTo("Sin ingredientes"));
+
+        // El cliente ve quién rechazó y el motivo que escribió el restaurante.
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(ORDERS + "/" + id)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("REJECTED"))
+                .andExpect(jsonPath("$.cancellation.by").value("RESTAURANT"))
+                .andExpect(jsonPath("$.cancellation.reason").value("Sin ingredientes"));
     }
 
     @Test

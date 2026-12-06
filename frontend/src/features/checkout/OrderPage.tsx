@@ -125,7 +125,6 @@ export function OrderPage() {
       message: 'El restaurante aún no lo acepta, así que no se te cobrará nada. Esta acción no se puede deshacer.',
       confirmLabel: 'Sí, cancelar pedido',
       cancelLabel: 'Mantener pedido',
-      danger: true,
     })
     if (!ok) return
     setBusy(true)
@@ -162,6 +161,13 @@ export function OrderPage() {
         <p className="order-banner order-banner-done" role="status">
           Tu pedido fue entregado. <Link to="/historial">Califícalo en tu historial</Link>.
         </p>
+      )}
+      {status === 'REJECTED' && (
+        <div className="order-banner order-banner-cancelled" role="status">
+          <strong>El restaurante rechazó tu pedido</strong>
+          {order.cancellation?.reason && <span>Motivo: {order.cancellation.reason}</span>}
+          <span>No se te cobró nada.</span>
+        </div>
       )}
       {status === 'CANCELLED' && order.cancellation?.by === 'ADMIN' && (
         <div className="order-banner order-banner-cancelled" role="status">
@@ -217,8 +223,7 @@ export function OrderPage() {
         <h2 id="order-totals-title">Importes</h2>
         <dl className="cart-totals">
           <div><dt>Subtotal</dt><dd>{formatPrice(order.totals.subtotal)}</dd></div>
-          <div><dt>Envío</dt><dd>{formatPrice(order.totals.deliveryFee)}</dd></div>
-          <div><dt>Tarifa de servicio</dt><dd>{formatPrice(order.totals.commission)}</dd></div>
+          <div><dt>Envío (Delivery)</dt><dd>{formatPrice(order.totals.deliveryFee)}</dd></div>
           <div className="cart-total"><dt>Total</dt><dd>{formatPrice(order.totals.total)}</dd></div>
         </dl>
         <p className="auth-hint">Tu pago: {paymentStatusLabel(order.payment.method, order.payment.status)}.</p>

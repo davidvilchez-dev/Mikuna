@@ -155,7 +155,7 @@ export function HistoryPage() {
                 {item.deliveryAddress && (
                   <p className="auth-hint">Entrega en: {item.deliveryAddress.street}, {item.deliveryAddress.district}{item.deliveryAddress.reference ? ` (${item.deliveryAddress.reference})` : ''}</p>
                 )}
-                {item.totals && <p>Total: {formatPrice(item.totals.total)} (envío {formatPrice(item.totals.deliveryFee)}, tarifa de servicio {formatPrice(item.totals.commission)})</p>}
+                {item.totals && <p>Total: {formatPrice(item.totals.total)} (envío {formatPrice(item.totals.deliveryFee)})</p>}
                 {item.deliveryFee != null && <p>Costo de envío: {formatPrice(item.deliveryFee)}</p>}
                 {item.payment && <p className="auth-hint">Pago: {paymentStatusLabel(item.payment.method, item.payment.status as PaymentStatus)}</p>}
                 <p className="history-rating">{item.rating != null ? `Calificación: ${item.rating} de 5` : 'Sin calificar'}</p>

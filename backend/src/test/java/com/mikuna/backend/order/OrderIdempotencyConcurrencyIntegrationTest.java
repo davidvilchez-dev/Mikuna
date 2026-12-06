@@ -125,7 +125,7 @@ class OrderIdempotencyConcurrencyIntegrationTest extends OrderTestSupport {
                 insert into pedidos (id, customer_id, restaurant_id, status, confirmation_key, payment_method,
                     subtotal, delivery_fee, commission, total, restaurant_name, delivery_street, delivery_district,
                     created_at)
-                values (?, ?, ?, 'PENDING', ?, 'CARD', 45.00, 5.00, 2.25, 52.25, 'La Picantería', 'Jr. Lima 123',
+                values (?, ?, ?, 'PENDING', ?, 'CARD', 45.00, 5.00, 2.25, 50.00, 'La Picantería', 'Jr. Lima 123',
                     'Ayacucho', ?)""", id, customer.getId(), restaurantId, key, Timestamp.from(Instant.now()));
     }
 }

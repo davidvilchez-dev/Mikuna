@@ -17,7 +17,7 @@ public record OrderResponse(UUID id, String status, RestaurantInfo restaurant, L
         Options options, Instant expiresAt, Long secondsToExpire,
         @JsonInclude(JsonInclude.Include.NON_NULL) Cancellation cancellation) {
 
-    /** Quién canceló el pedido ({@code CUSTOMER}, {@code RESTAURANT}, {@code SYSTEM} o {@code ADMIN}) y su motivo. */
+    /** Quién canceló o rechazó el pedido ({@code CUSTOMER}, {@code RESTAURANT}, {@code SYSTEM} o {@code ADMIN}) y su motivo. */
     public record Cancellation(String by, String reason) {
     }
 
@@ -61,7 +61,7 @@ public record OrderResponse(UUID id, String status, RestaurantInfo restaurant, L
                 new Totals(order.getSubtotal(), order.getDeliveryFee(), order.getCommission(), order.getTotal()),
                 new PaymentInfo(order.getPaymentMethod().name(), paymentStatus.name()), order.getCreatedAt(),
                 options(order), order.getExpiresAt(), OrderExpiryPolicy.secondsToExpire(order, now),
-                order.getStatus() == OrderStatus.CANCELLED ? cancellation : null);
+                order.getStatus() == OrderStatus.CANCELLED || order.getStatus() == OrderStatus.REJECTED ? cancellation : null);
     }
 
     private static Options options(Order order) {

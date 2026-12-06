@@ -158,8 +158,7 @@ export function CartPage() {
             <p className="auth-notice" role="status">Selecciona una dirección para calcular el envío y el total.</p>
           ) : totals.pending === 'EMPTY' ? null : (
             <>
-              <div><dt>Envío</dt><dd>{totals.deliveryFee === null ? '—' : formatPrice(totals.deliveryFee)}</dd></div>
-              <div><dt>Tarifa de servicio</dt><dd>{totals.commission === null ? '—' : formatPrice(totals.commission)}</dd></div>
+              <div><dt>Envío (Delivery)</dt><dd>{totals.deliveryFee === null ? '—' : formatPrice(totals.deliveryFee)}</dd></div>
               <div className="cart-total"><dt>Total</dt><dd>{totals.total === null ? '—' : formatPrice(totals.total)}</dd></div>
             </>
           )}

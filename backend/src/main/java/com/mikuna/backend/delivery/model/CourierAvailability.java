@@ -28,6 +28,13 @@ public class CourierAvailability {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    /** {@code AUTO}: se le asignan las entregas; {@code MANUAL}: elige de la lista de entregas disponibles. */
+    @Column(name = "assignment_mode", nullable = false, length = 10)
+    private String assignmentMode = MODE_AUTO;
+
+    public static final String MODE_AUTO = "AUTO";
+    public static final String MODE_MANUAL = "MANUAL";
+
     protected CourierAvailability() {
         // JPA
     }
@@ -48,6 +55,13 @@ public class CourierAvailability {
         this.updatedAt = now;
     }
 
+    public void setAssignmentMode(String mode, Instant now) {
+        this.assignmentMode = mode;
+        this.updatedAt = now;
+    }
+
+    public boolean isAutomatic() { return MODE_AUTO.equals(assignmentMode); }
+
     /** Termina una entrega: vuelve a contar como libre desde ahora. */
     public void markFree(Instant now) {
         this.freeSince = now;
@@ -58,4 +72,5 @@ public class CourierAvailability {
     public boolean isAvailable() { return available; }
     public Instant getFreeSince() { return freeSince; }
     public Instant getUpdatedAt() { return updatedAt; }
+    public String getAssignmentMode() { return assignmentMode; }
 }

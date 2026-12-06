@@ -25,6 +25,12 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     @Query("select o from Order o where o.id = :id")
     Optional<Order> findByIdForUpdate(@Param("id") UUID id);
 
+    /** Cantidad de pedidos en un estado por restaurante: filas {@code [restaurantId, cantidad]}. */
+    @Query("select o.restaurantId, count(o) from Order o where o.restaurantId in :ids and o.status = :status "
+            + "group by o.restaurantId")
+    List<Object[]> countByRestaurantAndStatus(@Param("ids") java.util.Collection<UUID> ids,
+            @Param("status") OrderStatus status);
+
     List<Order> findByRestaurantIdAndStatusOrderByCreatedAtAsc(UUID restaurantId, OrderStatus status);
 
     /** Pedidos en {@code status} cuyo plazo terminó, los más antiguos primero (barrido de la spec 012). */

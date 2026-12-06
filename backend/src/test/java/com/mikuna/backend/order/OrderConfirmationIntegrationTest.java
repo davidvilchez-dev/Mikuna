@@ -36,7 +36,7 @@ class OrderConfirmationIntegrationTest extends OrderTestSupport {
                 .andExpect(jsonPath("$.totals.subtotal").value(45.0))
                 .andExpect(jsonPath("$.totals.deliveryFee").value(5.0))
                 .andExpect(jsonPath("$.totals.commission").value(2.25))
-                .andExpect(jsonPath("$.totals.total").value(52.25));
+                .andExpect(jsonPath("$.totals.total").value(50.00));
 
         assertThat(count("pedidos")).isEqualTo(1);
         assertThat(count("pagos")).isEqualTo(1);
@@ -51,7 +51,7 @@ class OrderConfirmationIntegrationTest extends OrderTestSupport {
         ArgumentCaptor<Long> cents = ArgumentCaptor.forClass(Long.class);
         verify(stripeGateway).authorize(cents.capture(), eq("pen"), eq("pm_card_visa"),
                 eq("confirm-" + customer.getId() + "-clave-1"), any());
-        assertThat(cents.getValue()).isEqualTo(5225L);
+        assertThat(cents.getValue()).isEqualTo(5000L);
     }
 
     @Test
@@ -67,7 +67,7 @@ class OrderConfirmationIntegrationTest extends OrderTestSupport {
                 .andExpect(jsonPath("$.lines[0].name").value("Lomo saltado"))
                 .andExpect(jsonPath("$.lines[0].unitPrice").value(22.5))
                 .andExpect(jsonPath("$.delivery.street").value("Jr. Lima 123"))
-                .andExpect(jsonPath("$.totals.total").value(52.25));
+                .andExpect(jsonPath("$.totals.total").value(50.00));
     }
 
     @Test
@@ -100,14 +100,14 @@ class OrderConfirmationIntegrationTest extends OrderTestSupport {
 
     @Test
     void metodoDePagoNoOfrecidoOCamposDesconocidosSeRechazanConValidacion() throws Exception {
-        confirm(token, "clave-6", "{\"paymentMethod\":\"BIZUM\",\"paymentMethodId\":\"pm_x\",\"expectedTotal\":52.25}")
+        confirm(token, "clave-6", "{\"paymentMethod\":\"BIZUM\",\"paymentMethodId\":\"pm_x\",\"expectedTotal\":50.00}")
                 .andExpect(status().isBadRequest());
         confirm(token, "clave-6", "{\"paymentMethod\":\"CARD\",\"paymentMethodId\":\"4242424242424242\","
-                + "\"expectedTotal\":52.25}").andExpect(status().isBadRequest())
+                + "\"expectedTotal\":50.00}").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.paymentMethodId").exists());
-        confirm(token, "clave-6", "{\"paymentMethod\":\"CARD\",\"paymentMethodId\":\"pm_x\",\"expectedTotal\":52.25,"
+        confirm(token, "clave-6", "{\"paymentMethod\":\"CARD\",\"paymentMethodId\":\"pm_x\",\"expectedTotal\":50.00,"
                 + "\"total\":1.00}").andExpect(status().isBadRequest());
-        confirm(token, "clave-6", "{\"paymentMethod\":\"CARD\",\"paymentMethodId\":\"pm_x\",\"expectedTotal\":52.25,"
+        confirm(token, "clave-6", "{\"paymentMethod\":\"CARD\",\"paymentMethodId\":\"pm_x\",\"expectedTotal\":50.00,"
                 + "\"customerId\":\"" + UUID.randomUUID() + "\"}").andExpect(status().isBadRequest());
         confirm(token, null, body(TOTAL)).andExpect(status().isBadRequest());
         confirm(token, "clave con espacios", body(TOTAL)).andExpect(status().isBadRequest());
@@ -124,7 +124,7 @@ class OrderConfirmationIntegrationTest extends OrderTestSupport {
                 .andExpect(jsonPath("$.blockers.length()").value(0))
                 .andExpect(jsonPath("$.paymentMethods[0].code").value("CARD"))
                 .andExpect(jsonPath("$.publishableKey").value("pk_test_ficticia_solo_pruebas"))
-                .andExpect(jsonPath("$.cart.totals.total").value(52.25))
+                .andExpect(jsonPath("$.cart.totals.total").value(50.00))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
                         .string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("sk_test_"))));
 
@@ -164,7 +164,7 @@ class OrderConfirmationIntegrationTest extends OrderTestSupport {
         // Segundo carrito del mismo cliente: pedido y reserva propios.
         TestOrders.line(jdbc, cartId, cebiche, 1);
         BigDecimal subtotal = new BigDecimal("25.00");
-        BigDecimal total = subtotal.add(new BigDecimal("5.00")).add(new BigDecimal("1.25"));
+        BigDecimal total = subtotal.add(new BigDecimal("5.00"));
         jdbc.update("update carritos set restaurant_id = ? where id = ?", restaurantId, cartId);
         confirm(token, "clave-b", body(total.toPlainString())).andExpect(status().isCreated());
 

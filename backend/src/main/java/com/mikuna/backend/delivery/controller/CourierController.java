@@ -1,8 +1,10 @@
 package com.mikuna.backend.delivery.controller;
 
 import com.mikuna.backend.common.security.AccountPrincipal;
+import com.mikuna.backend.delivery.dto.AssignmentModeRequest;
 import com.mikuna.backend.delivery.dto.AvailabilityRequest;
 import com.mikuna.backend.delivery.dto.AvailabilityResponse;
+import com.mikuna.backend.delivery.dto.AvailableDeliveryResponse;
 import com.mikuna.backend.delivery.dto.CourierDeliveryResponse;
 import com.mikuna.backend.delivery.dto.LocationRequest;
 import com.mikuna.backend.delivery.dto.RejectDeliveryRequest;
@@ -56,6 +58,26 @@ public class CourierController {
     public AvailabilityResponse setAvailability(@AuthenticationPrincipal AccountPrincipal principal,
             @Valid @RequestBody AvailabilityRequest request) {
         return availability.set(principal.id(), request.available());
+    }
+
+    /** Cómo recibe entregas: AUTO (se le asignan) o MANUAL (elige de la lista de disponibles). */
+    @PutMapping("/assignment-mode")
+    public AvailabilityResponse setMode(@AuthenticationPrincipal AccountPrincipal principal,
+            @Valid @RequestBody AssignmentModeRequest request) {
+        return availability.setMode(principal.id(), request.mode());
+    }
+
+    /** Entregas listas para recoger que puede tomar (modo «elegir»). */
+    @GetMapping("/deliveries/available")
+    public List<AvailableDeliveryResponse> available(@AuthenticationPrincipal AccountPrincipal principal) {
+        return deliveries.listAvailable(principal.id());
+    }
+
+    @PostMapping("/deliveries/{orderId}/claim")
+    public CourierDeliveryResponse claim(@AuthenticationPrincipal AccountPrincipal principal,
+            @PathVariable UUID orderId) {
+        deliveries.claim(principal.id(), orderId);
+        return deliveries.activeDelivery(principal.id(), orderId);
     }
 
     @GetMapping("/deliveries")

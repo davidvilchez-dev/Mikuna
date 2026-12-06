@@ -267,7 +267,7 @@ class AdminOrderCancelIntegrationTest extends DeliveryTestSupport {
                 .andExpect(jsonPath("$.transactions[0].type").value("AUTHORIZATION"))
                 .andExpect(jsonPath("$.transactions[1].type").value("CAPTURE"))
                 .andExpect(jsonPath("$.transactions[2].type").value("REFUND"))
-                .andExpect(jsonPath("$.transactions[2].amount").value(52.25))
+                .andExpect(jsonPath("$.transactions[2].amount").value(50.00))
                 .andExpect(jsonPath("$.statusChanges[-1].reason").value(REASON));
     }
 

@@ -68,7 +68,7 @@ class CartTotalsIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.totals.subtotal").value(70.0))
                 .andExpect(jsonPath("$.totals.deliveryFee").value(5.0))
                 .andExpect(jsonPath("$.totals.commission").value(3.5))
-                .andExpect(jsonPath("$.totals.total").value(78.5))
+                .andExpect(jsonPath("$.totals.total").value(75.0))
                 .andExpect(jsonPath("$.totals.pending").doesNotExist());
     }
 
@@ -80,12 +80,12 @@ class CartTotalsIntegrationTest extends IntegrationTestSupport {
         String body = send(get(CART), null).andReturn().getResponse().getContentAsString();
 
         assertThat(body).contains("\"subtotal\":45.00").contains("\"deliveryFee\":5.00")
-                .contains("\"commission\":2.25").contains("\"total\":52.25").contains("\"lineTotal\":45.00");
+                .contains("\"commission\":2.25").contains("\"total\":50.00").contains("\"lineTotal\":45.00");
         BigDecimal subtotal = new BigDecimal(JsonPath.read(body, "$.totals.subtotal").toString());
         BigDecimal fee = new BigDecimal(JsonPath.read(body, "$.totals.deliveryFee").toString());
         BigDecimal commission = new BigDecimal(JsonPath.read(body, "$.totals.commission").toString());
         BigDecimal total = new BigDecimal(JsonPath.read(body, "$.totals.total").toString());
-        assertThat(total).isEqualByComparingTo(subtotal.add(fee).add(commission));
+        assertThat(total).isEqualByComparingTo(subtotal.add(fee));
     }
 
     @Test
@@ -113,14 +113,14 @@ class CartTotalsIntegrationTest extends IntegrationTestSupport {
         selectAddress(near);
 
         add(cebiche, 2).andExpect(jsonPath("$.totals.subtotal").value(72.5)) // + 50.00
-                .andExpect(jsonPath("$.totals.total").value(81.13)); // 72.50 + 5.00 + 3.63 (3.625 redondea hacia arriba)
+                .andExpect(jsonPath("$.totals.total").value(77.5)); // 72.50 + 5.00 (la comisión de 3.63 no se suma)
 
         String first = JsonPath.read(body, "$.lines[0].id");
         send(put(CART + "/lines/" + first), "{\"quantity\":4}").andExpect(jsonPath("$.totals.subtotal").value(140.0));
         send(delete(CART + "/lines/" + first), null).andExpect(jsonPath("$.totals.subtotal").value(50.0))
                 .andExpect(jsonPath("$.totals.commission").value(2.5));
         send(put(CART + "/address"), "{\"addressId\":\"%s\"}".formatted(other)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.totals.total").value(57.5));
+                .andExpect(jsonPath("$.totals.total").value(55.0));
     }
 
     @Test

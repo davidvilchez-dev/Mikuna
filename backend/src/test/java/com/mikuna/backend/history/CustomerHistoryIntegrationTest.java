@@ -47,7 +47,7 @@ class CustomerHistoryIntegrationTest extends HistoryTestSupport {
                 .andExpect(jsonPath("$.items[2].totals.subtotal").value(45.0))
                 .andExpect(jsonPath("$.items[2].totals.deliveryFee").value(5.0))
                 .andExpect(jsonPath("$.items[2].totals.commission").value(2.25))
-                .andExpect(jsonPath("$.items[2].totals.total").value(52.25))
+                .andExpect(jsonPath("$.items[2].totals.total").value(50.00))
                 .andExpect(jsonPath("$.items[2].canRate").value(true))
                 .andExpect(jsonPath("$.items[0].canRate").value(false))
                 .andExpect(jsonPath("$.items[2].customerName").doesNotExist());

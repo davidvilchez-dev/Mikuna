@@ -9,8 +9,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * RF-13: cálculo de importes, solo en el servidor y solo con {@link BigDecimal}. La regla de redondeo es
- * única: el total de cada línea es exacto (precio × cantidad), la comisión se redondea una sola vez al
- * céntimo (medio hacia arriba) y el total suma componentes ya redondeados. La confirmación del pedido
+ * única: el total de cada línea es exacto (precio × cantidad), la comisión (a cargo del restaurante, no
+ * del cliente) se redondea una sola vez al céntimo (medio hacia arriba) y el total, subtotal + envío, suma
+ * componentes ya redondeados. La confirmación del pedido
  * (spec 006) debe volver a invocarlo; no se confía en importes mostrados antes.
  */
 @Component
@@ -46,7 +47,8 @@ public class CartPricing {
         }
         BigDecimal fee = properties.fee().setScale(2, ROUNDING);
         BigDecimal commission = subtotal.multiply(properties.commissionRate()).divide(HUNDRED, 2, ROUNDING);
-        BigDecimal total = subtotal.add(fee).add(commission);
+        // La comisión la asume el restaurante: se registra aparte y no forma parte de lo que paga el cliente.
+        BigDecimal total = subtotal.add(fee);
         return new TotalsResponse(subtotal, fee, commission, total, null);
     }
 }

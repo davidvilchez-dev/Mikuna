@@ -41,7 +41,7 @@ class PaymentTransactionIntegrationTest extends OrderTestSupport {
         for (Map<String, Object> row : rows) {
             assertThat(row.get("order_id")).isEqualTo(orderId);
             assertThat(row.get("customer_id")).isEqualTo(customer.getId());
-            assertThat(row.get("amount")).isEqualTo(new BigDecimal("52.25"));
+            assertThat(row.get("amount")).isEqualTo(new BigDecimal("50.00"));
             assertThat(row.get("gateway_ref")).isEqualTo("pi_test_1");
             assertThat(row.get("created_at")).isNotNull();
         }

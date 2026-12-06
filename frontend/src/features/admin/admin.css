@@ -311,3 +311,20 @@
 .adm-cancel-field textarea:focus-visible { outline: 3px solid var(--color-mikuna-indigo); outline-offset: 0; }
 .adm-cancel-field textarea[aria-invalid='true'] { border-color: var(--adm-bad); }
 .adm-cancel-field small { justify-self: end; color: var(--adm-muted, #6B7080); font-size: 13px; }
+
+/* ---------- Solicitudes de restaurantes: tarjeta con portada y logo ---------- */
+.adm-cards > li:has(> .adm-rq-cover) { padding: 0; overflow: hidden; gap: 0; }
+.adm-rq-cover { height: 84px; background: linear-gradient(120deg, #FFE7D6, #F1EEFB 70%); }
+.adm-rq-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.adm-rq-body { display: grid; gap: 16px; padding: 0 22px 20px; }
+.adm-rq-head { display: flex; align-items: flex-start; gap: 14px; }
+.adm-rq-logo {
+  flex-shrink: 0; display: flex; width: 64px; height: 64px; margin-top: -32px; align-items: center; justify-content: center; overflow: hidden;
+  border: 3px solid var(--color-mikuna-white); border-radius: 16px; background: var(--adm-accent-soft);
+  color: var(--adm-accent-ink); font-size: 24px; font-weight: 800; box-shadow: 0 2px 8px -2px rgb(17 9 76 / 0.18);
+}
+.adm-rq-logo img { width: 100%; height: 100%; object-fit: cover; }
+.adm-rq-title { flex: 1; min-width: 0; padding-top: 10px; }
+.adm-rq-title h2 { overflow-wrap: anywhere; }
+.adm-rq-meta { color: var(--color-mikuna-gray); font-size: 13.5px; font-weight: 600; }
+.adm-rq-head .adm-badge { margin-top: 12px; }

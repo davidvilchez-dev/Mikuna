@@ -29,6 +29,12 @@ public interface CourierAvailabilityRepository extends JpaRepository<CourierAvai
             + " order by ca.free_since asc, ca.courier_id limit 20", nativeQuery = true)
     List<UUID> findCandidateIds(@Param("deliveryId") UUID deliveryId);
 
+    /** Como {@link #findCandidateIds}, pero solo repartidores en modo automático: los que eligen no reciben asignaciones. */
+    @Query(value = "select ca.courier_id from repartidores_disponibilidad ca "
+            + "join cuentas a on a.id = ca.courier_id where ca.assignment_mode = 'AUTO' and " + CANDIDATE
+            + " order by ca.free_since asc, ca.courier_id limit 20", nativeQuery = true)
+    List<UUID> findAutoCandidateIds(@Param("deliveryId") UUID deliveryId);
+
     /** Comprobación con sentencia nueva, tras bloquear la fila del repartidor (research §2). */
     @Query(value = "select count(*) from repartidores_disponibilidad ca join cuentas a on a.id = ca.courier_id "
             + "where ca.courier_id = :courierId and " + CANDIDATE, nativeQuery = true)

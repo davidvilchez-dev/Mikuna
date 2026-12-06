@@ -57,9 +57,10 @@ public class DeliveryAssignmentService {
         if (target == null) {
             return false;
         }
-        for (UUID courierId : availability.findCandidateIds(target.delivery().getId())) {
-            if (availability.lockSkipLocked(courierId).isEmpty()) {
-                continue; // otra asignación lo tiene: se prueba con el siguiente
+        for (UUID courierId : availability.findAutoCandidateIds(target.delivery().getId())) {
+            var locked = availability.lockSkipLocked(courierId);
+            if (locked.isEmpty() || !locked.get().isAutomatic()) {
+                continue; // otra asignación lo tiene, o pasó a elegir sus entregas: se prueba con el siguiente
             }
             if (availability.countCandidate(courierId, target.delivery().getId()) == 0) {
                 continue; // dejó de ser candidato entre la consulta y el bloqueo
@@ -73,14 +74,37 @@ public class DeliveryAssignmentService {
     /** Intenta asignar esa entrega pendiente a ese repartidor; {@code false} si no puede (FR-004). */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public boolean assignToCourier(UUID orderId, UUID courierId) {
+        return assignTo(orderId, courierId, true);
+    }
+
+    /**
+     * El repartidor en modo «elegir» toma una entrega de la lista de disponibles. Lanza conflicto (409) si ya no
+     * está disponible o él no puede tomarla (sin conexión, con otra entrega activa o ya la rechazó).
+     */
+    @Transactional
+    public void claim(UUID orderId, UUID courierId) {
+        if (!assignTo(orderId, courierId, false)) {
+            throw new DeliveryConflictException();
+        }
+    }
+
+    private boolean assignTo(UUID orderId, UUID courierId, boolean automaticOnly) {
         Assignable target = lockAssignable(orderId);
-        if (target == null || availability.findByIdForUpdate(courierId).isEmpty()) {
+        if (target == null) {
+            return false;
+        }
+        var row = availability.findByIdForUpdate(courierId);
+        if (row.isEmpty() || (automaticOnly && !row.get().isAutomatic())) {
             return false;
         }
         if (availability.countCandidate(courierId, target.delivery().getId()) == 0) {
             return false;
         }
-        assign(target.order(), target.delivery(), courierId, null, ActorRole.SYSTEM);
+        if (automaticOnly) {
+            assign(target.order(), target.delivery(), courierId, null, ActorRole.SYSTEM);
+        } else {
+            assign(target.order(), target.delivery(), courierId, courierId, ActorRole.COURIER);
+        }
         return true;
     }
 

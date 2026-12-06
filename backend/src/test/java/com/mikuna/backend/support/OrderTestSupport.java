@@ -10,12 +10,12 @@ import org.springframework.test.web.servlet.ResultActions;
 
 /**
  * Escenario común de las pruebas de pedidos: un cliente con un carrito listo (2 × Lomo saltado a 22.50, dirección
- * en zona). Con los valores de prueba (envío 5.00 y comisión 5 %): subtotal 45.00, comisión 2.25, total 52.25.
+ * en zona). Con los valores de prueba (envío 5.00 y comisión 5 %): subtotal 45.00, comisión 2.25 (a cargo del restaurante), total 50.00.
  */
 public abstract class OrderTestSupport extends IntegrationTestSupport {
 
     protected static final String ORDERS = "/api/customer/orders";
-    protected static final String TOTAL = "52.25";
+    protected static final String TOTAL = "50.00";
 
     protected Account customer;
     protected String token;

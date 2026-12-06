@@ -7,11 +7,16 @@ import { AuthLayout } from '../auth/AuthLayout'
 import { useSession } from '../auth/RequireSession'
 import {
   actOnDelivery,
+  claimDelivery,
   getAvailability,
+  listAvailableDeliveries,
   listDeliveries,
   sendLocation,
+  setAssignmentMode,
   setAvailability,
+  type AssignmentMode,
   type Availability,
+  type AvailableDelivery,
   type CourierDelivery,
 } from './courier-api'
 import {
@@ -38,7 +43,7 @@ const RouteMap = lazy(() => import('./RouteMap'))
 
 type ViewState =
   | { kind: 'loading' }
-  | { kind: 'ready'; availability: Availability; deliveries: CourierDelivery[] }
+  | { kind: 'ready'; availability: Availability; deliveries: CourierDelivery[]; offers: AvailableDelivery[] }
   | { kind: 'forbidden' }
   | { kind: 'error'; message: string }
 
@@ -51,6 +56,8 @@ export function CourierPage() {
   const [reason, setReason] = useState('')
   const [reasonError, setReasonError] = useState<string | undefined>()
   const [busy, setBusy] = useState(false)
+  // Aviso fijo (no emergente) tras rechazar una entrega, para que quede claro qué pasó con ella.
+  const [note, setNote] = useState<string | null>(null)
   const [sharing, setSharing] = useState<SharingState>('idle')
   // Cambia cuando el repartidor pulsa «Compartir mi ubicación»: reinicia la escucha del GPS (y con ello el permiso).
   const [shareAttempt, setShareAttempt] = useState(0)
@@ -63,7 +70,12 @@ export function CourierPage() {
     let active = true
     const load = () => {
       Promise.all([getAvailability(token), listDeliveries(token)])
-        .then(([availability, deliveries]) => { if (active) setView({ kind: 'ready', availability, deliveries }) })
+        .then(async ([availability, deliveries]) => {
+          // La lista de pedidos para elegir solo se pide a quien eligió ese modo, está en línea y no tiene una entrega en curso.
+          const choosing = availability.mode === 'MANUAL' && availability.available && deliveries.length === 0
+          const offers = choosing ? await listAvailableDeliveries(token) : []
+          if (active) setView({ kind: 'ready', availability, deliveries, offers })
+        })
         .catch((error: unknown) => {
           if (!active) return
           if (error instanceof ApiError && error.status === 403) setView({ kind: 'forbidden' })
@@ -92,12 +104,45 @@ export function CourierPage() {
 
   const reload = () => setAttempt((n) => n + 1)
 
+  const manual = view.kind === 'ready' && view.availability.mode === 'MANUAL'
+
+  async function chooseMode(mode: AssignmentMode) {
+    if (busy || (view.kind === 'ready' && (view.availability.mode ?? 'AUTO') === mode)) return
+    setBusy(true)
+    try {
+      await setAssignmentMode(token, mode)
+      notifySuccess(mode === 'MANUAL' ? 'Ahora tú eliges los pedidos que quieres tomar' : 'Ahora te asignamos los pedidos automáticamente')
+      reload()
+    } catch (error) {
+      notifyError(errorMessage(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function claim(offer: AvailableDelivery) {
+    if (busy) return
+    setBusy(true)
+    try {
+      await claimDelivery(token, offer.orderId)
+      notifySuccess('Pedido tomado: ve al restaurante a recogerlo')
+    } catch (error) {
+      // 409: otro repartidor lo tomó antes; la lista se actualiza sin ese pedido.
+      notifyError(errorMessage(error))
+    } finally {
+      setBusy(false)
+      reload()
+    }
+  }
+
   async function toggle(available: boolean) {
     if (busy) return
     setBusy(true)
     try {
       await setAvailability(token, available)
-      notifySuccess(available ? 'Estás en línea: te asignaremos la siguiente entrega' : 'Te desconectaste: no recibirás nuevas entregas')
+      notifySuccess(available
+        ? (manual ? 'Estás en línea: elige el pedido que quieras tomar' : 'Estás en línea: te asignaremos la siguiente entrega')
+        : 'Te desconectaste: no recibirás nuevas entregas')
       reload()
     } catch (error) {
       notifyError(errorMessage(error))
@@ -112,6 +157,9 @@ export function CourierPage() {
     try {
       await actOnDelivery(token, delivery.orderId, action, reasonText)
       notifySuccess(courierDoneMessages[action])
+      setNote(action === 'reject'
+        ? `Rechazaste el pedido ${orderCode(delivery.orderId)}. Vuelve a quedar disponible para otros repartidores y a ti ya no te aparecerá.`
+        : null)
       setRejecting(false)
       setReason('')
       reload()
@@ -158,13 +206,31 @@ export function CourierPage() {
               <small>
                 {hasActiveDelivery
                   ? sharingMessages[sharing]
-                  : view.availability.available ? 'Esperando el siguiente pedido' : 'Conéctate para recibir pedidos'}
+                  : view.availability.available ? (manual ? 'Elige un pedido de la lista' : 'Esperando el siguiente pedido') : 'Conéctate para recibir pedidos'}
               </small>
             </div>
             <button type="button" role="switch" aria-checked={view.availability.available} aria-label="Estar en línea"
               className="cr-switch" disabled={busy} onClick={() => void toggle(!view.availability.available)}>
               <span className="cr-switch-knob" />
             </button>
+          </section>
+
+          {note && !hasActiveDelivery && (
+            <p className="auth-notice" role="status">{note} <button type="button" className="cr-reject" onClick={() => setNote(null)}>Entendido</button></p>
+          )}
+
+          <section className="cr-mode" aria-label="Cómo recibir pedidos">
+            <small>Cómo quieres recibir pedidos</small>
+            <div className="cr-mode-options" role="group">
+              <button type="button" aria-pressed={!manual} disabled={busy} onClick={() => void chooseMode('AUTO')}>
+                <strong>Automático</strong>
+                <span>Te asignamos el siguiente pedido</span>
+              </button>
+              <button type="button" aria-pressed={manual} disabled={busy} onClick={() => void chooseMode('MANUAL')}>
+                <strong>Elegir pedidos</strong>
+                <span>Ves los disponibles y tomas el que quieras</span>
+              </button>
+            </div>
           </section>
 
           {hasActiveDelivery && (
@@ -190,13 +256,41 @@ export function CourierPage() {
             </section>
           )}
 
-          {view.deliveries.length === 0 && (
+          {manual && view.availability.available && view.deliveries.length === 0 && view.offers.length > 0 && (
+            <section className="cr-offers" aria-label="Pedidos disponibles">
+              <h2>Pedidos disponibles <span>{view.offers.length}</span></h2>
+              {view.offers.map((offer) => (
+                <article key={offer.orderId} className="cr-offer">
+                  <div className="cr-offer-main">
+                    <strong>{offer.restaurantName}</strong>
+                    <span>Recoger: {offer.restaurantAddress ?? 'ver al tomarlo'}{offer.restaurantZone ? `, ${offer.restaurantZone}` : ''}</span>
+                    <span>Entregar: {offer.deliveryStreet}, {offer.deliveryDistrict}</span>
+                    <span className="cr-offer-tags">
+                      <em>{offer.itemCount} {offer.itemCount === 1 ? 'producto' : 'productos'}</em>
+                      <em className={offer.cashToCollect !== null ? 'cr-offer-cash' : ''}>
+                        {offer.cashToCollect !== null ? `Cobras ${formatPrice(offer.cashToCollect)} en efectivo` : 'Pagado con tarjeta'}
+                      </em>
+                    </span>
+                  </div>
+                  <div className="cr-offer-side">
+                    <small>Ganas por el envío</small>
+                    <strong>{formatPrice(offer.deliveryFee)}</strong>
+                    <button type="button" className="auth-submit" disabled={busy} onClick={() => void claim(offer)}>Tomar pedido</button>
+                  </div>
+                </article>
+              ))}
+            </section>
+          )}
+
+          {view.deliveries.length === 0 && !(manual && view.availability.available && view.offers.length > 0) && (
             <div className="cr-empty" role="status">
               <span className={view.availability.available ? 'cr-empty-icon cr-pulse' : 'cr-empty-icon'}><AppIcon name="scooter" /></span>
-              <strong>{view.availability.available ? 'Buscando pedidos para ti…' : 'No estás recibiendo pedidos'}</strong>
+              <strong>{view.availability.available ? (manual ? 'Aún no hay pedidos disponibles' : 'Buscando pedidos para ti…') : 'No estás recibiendo pedidos'}</strong>
               <p>
                 {view.availability.available
-                  ? 'Te asignaremos la siguiente entrega en cuanto haya un pedido listo. Mantén esta pantalla abierta.'
+                  ? (manual
+                    ? 'Cuando un restaurante deje un pedido listo, aparecerá aquí para que lo tomes. Mantén esta pantalla abierta.'
+                    : 'Te asignaremos la siguiente entrega en cuanto haya un pedido listo. Mantén esta pantalla abierta.')
                   : 'Activa el interruptor de arriba para ponerte en línea y empezar a recibir entregas.'}
               </p>
               {!view.availability.available && (

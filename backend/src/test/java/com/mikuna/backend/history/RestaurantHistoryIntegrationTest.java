@@ -36,7 +36,7 @@ class RestaurantHistoryIntegrationTest extends HistoryTestSupport {
                 .andExpect(jsonPath("$.items[2].rating").value(5))
                 .andExpect(jsonPath("$.items[2].customerName").value("Cliente"))
                 .andExpect(jsonPath("$.items[2].payment.status").value("CAPTURED"))
-                .andExpect(jsonPath("$.items[2].totals.total").value(52.25))
+                .andExpect(jsonPath("$.items[2].totals.total").value(50.00))
                 .andExpect(jsonPath("$.items[2].restaurant").doesNotExist())
                 .andExpect(jsonPath("$.items[2].canRate").value(false));
     }

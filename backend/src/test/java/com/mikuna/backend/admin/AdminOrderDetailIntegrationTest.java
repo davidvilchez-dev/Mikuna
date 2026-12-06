@@ -35,7 +35,7 @@ class AdminOrderDetailIntegrationTest extends HistoryTestSupport {
                 .andExpect(jsonPath("$.lines[0].name").value("Lomo saltado"))
                 .andExpect(jsonPath("$.lines[0].unitPrice").value(22.5))
                 .andExpect(jsonPath("$.lines[0].quantity").value(2))
-                .andExpect(jsonPath("$.amounts.total").value(52.25))
+                .andExpect(jsonPath("$.amounts.total").value(50.00))
                 .andExpect(jsonPath("$.payment.status").value("CAPTURED"))
                 .andExpect(jsonPath("$.payment.method").value("CARD"))
                 .andExpect(jsonPath("$.deliveryAddress.street").value("Jr. Lima 123"))
