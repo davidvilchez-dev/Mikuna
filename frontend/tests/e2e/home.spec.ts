@@ -2,11 +2,6 @@ import { expect, test } from '@playwright/test'
 
 const description = 'Descubre restaurantes cerca de ti y disfruta tus favoritos sin salir de casa.'
 
-// El reloj instalado sigue corriendo hasta la pausa: se pausa con un margen amplio para no pedir un instante ya
-// pasado cuando la carga de la página es lenta (CI).
-const CLOCK_START = new Date('2026-01-05T12:00:00-05:00')
-const CLOCK_PAUSE = new Date(CLOCK_START.getTime() + 60_000)
-
 test.describe('US1 — inicio público', () => {
   test('presenta la marca y la propuesta exacta sin pedir acceso', async ({ page }) => {
     await page.goto('/')
@@ -36,20 +31,6 @@ test.describe('US1 — inicio público', () => {
 
 
 const categoryNames = ['Hamburguesas', 'Pollo', 'Pizza', 'Comida peruana', 'Postres', 'Bebidas']
-const futureNames = categoryNames
-const noticeMessage = 'Esta función estará disponible próximamente'
-
-async function activateFuture(page: import('@playwright/test').Page, name: string) {
-  await page.evaluate(() => document.fonts.ready)
-  const action = page.getByRole('button', { name, exact: true })
-  if (!await action.isVisible()) {
-    await page.locator('[data-mobile-menu-toggle]').click()
-  }
-  await action.scrollIntoViewIfNeeded()
-  const previous = await page.evaluate(() => ({ url: location.href, y: scrollY }))
-  await action.locator('[data-keep-clear]').click()
-  return previous
-}
 
 test.describe('US2 — categorías', () => {
   test('muestra seis categorías específicas y termina en ellas', async ({ page }) => {
@@ -57,9 +38,9 @@ test.describe('US2 — categorías', () => {
     const section = page.getByTestId('categories')
     await expect(section.getByRole('heading', { level: 2 })).toHaveText('¿Qué se te antoja hoy?')
     await expect(section.locator('[data-category-label]')).toHaveText(categoryNames)
-    await expect(section.getByRole('button')).toHaveCount(6)
+    await expect(section.getByRole('button')).toHaveCount(0)
     for (const name of categoryNames) {
-      const card = section.getByRole('button', { name, exact: true })
+      const card = section.locator('.category-card', { hasText: name })
       await card.scrollIntoViewIfNeeded()
       const image = card.locator('img')
       await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0)
@@ -67,28 +48,19 @@ test.describe('US2 — categorías', () => {
     await expect(section.locator('[data-asset="categoryBurger"]')).toHaveCount(1)
   })
 
-  test('la categoría responde sin filtrar ni navegar', async ({ page }) => {
+  test('las categorías son solo visuales: no son botones ni muestran avisos', async ({ page }) => {
     await page.goto('/')
-    const previous = await activateFuture(page, 'Comida peruana')
-    await expect(page.getByRole('status')).toHaveText(noticeMessage)
-    expect(page.url()).toBe(previous.url)
-    expect(await page.evaluate(() => scrollY)).toBeCloseTo(previous.y, 0)
-    await expect(page.locator('[aria-pressed="true"]')).toHaveCount(0)
+    const section = page.getByTestId('categories')
+    await expect(section.getByRole('button')).toHaveCount(0)
+    await expect(section.getByRole('link')).toHaveCount(0)
+    const url = page.url()
+    await section.locator('.category-card', { hasText: 'Comida peruana' }).click()
+    expect(page.url()).toBe(url)
+    await expect(page.getByTestId('coming-soon-notice')).toHaveCount(0)
   })
 })
 
 test.describe('US3 — navegación y avisos', () => {
-  test('las seis categorías comparten un aviso y conservan la vista', async ({ page }) => {
-    await page.goto('/')
-    for (const name of futureNames) {
-      const previous = await activateFuture(page, name)
-      await expect(page.getByRole('status')).toHaveText(noticeMessage)
-      await expect(page.locator('[data-testid="coming-soon-notice"][data-visible="true"]')).toHaveCount(1)
-      expect(page.url()).toBe(previous.url)
-      expect(await page.evaluate(() => scrollY)).toBeCloseTo(previous.y, 0)
-    }
-  })
-
   test('el logo vuelve al comienzo', async ({ page }) => {
     await page.goto('/')
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
@@ -116,57 +88,6 @@ test.describe('US3 — navegación y avisos', () => {
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
   })
 
-  test('reinicia cinco segundos activos sin acumular avisos', async ({ page }) => {
-    await page.clock.install({ time: CLOCK_START })
-    await page.goto('/')
-    await page.clock.pauseAt(CLOCK_PAUSE)
-    await activateFuture(page, 'Hamburguesas')
-    await page.mouse.move(0, 0)
-    await page.clock.runFor(3000)
-    await expect(page.getByTestId('coming-soon-notice')).toHaveAttribute('data-visible', 'true')
-    await activateFuture(page, 'Comida peruana')
-    await page.mouse.move(0, 0)
-    await page.clock.runFor(4999)
-    await expect(page.getByTestId('coming-soon-notice')).toHaveAttribute('data-visible', 'true')
-    await page.clock.runFor(2)
-    await expect(page.getByTestId('coming-soon-notice')).toHaveAttribute('data-visible', 'false')
-    await expect(page.getByRole('status')).toHaveText('')
-  })
-
-  test('combina pausas por puntero, foco y documento oculto', async ({ page }) => {
-    await page.clock.install({ time: CLOCK_START })
-    await page.goto('/')
-    await page.clock.pauseAt(CLOCK_PAUSE)
-    await activateFuture(page, 'Comida peruana')
-    await page.clock.runFor(1)
-    const notice = page.getByTestId('coming-soon-notice')
-    await notice.hover()
-    await page.getByRole('button', { name: 'Cerrar aviso' }).focus()
-    await page.evaluate(() => {
-      Object.defineProperty(document, 'hidden', { configurable: true, value: true })
-      document.dispatchEvent(new Event('visibilitychange'))
-    })
-    await page.mouse.move(0, 0)
-    await page.clock.runFor(12000)
-    await expect(notice).toHaveAttribute('data-visible', 'true')
-    await page.getByRole('button', { name: 'Comida peruana', exact: true }).focus()
-    await page.clock.runFor(12000)
-    await expect(notice).toHaveAttribute('data-visible', 'true')
-    await page.evaluate(() => {
-      Object.defineProperty(document, 'hidden', { configurable: true, value: false })
-      document.dispatchEvent(new Event('visibilitychange'))
-    })
-    await page.clock.runFor(5001)
-    await expect(notice).toHaveAttribute('data-visible', 'false')
-  })
-
-  test('el cierre manual conserva un foco útil', async ({ page }) => {
-    await page.goto('/')
-    await activateFuture(page, 'Comida peruana')
-    await page.getByRole('button', { name: 'Cerrar aviso' }).click()
-    await expect(page.getByTestId('coming-soon-notice')).toHaveAttribute('data-visible', 'false')
-    await expect(page.getByRole('button', { name: 'Comida peruana', exact: true })).toBeFocused()
-  })
 })
 
 test.describe('US4 — adaptación y fallos', () => {
@@ -197,32 +118,6 @@ test.describe('US4 — adaptación y fallos', () => {
     await page.screenshot({ path: test.info().outputPath('inicio.png'), fullPage: true })
   })
 
-  test('mantiene el aviso dentro de la ventana en menú, acciones y última categoría', async ({ page }) => {
-    await page.goto('/')
-    for (const name of ['Hamburguesas', 'Comida peruana', 'Bebidas']) {
-      await activateFuture(page, name)
-      const notice = page.getByTestId('coming-soon-notice')
-      await expect(page.getByRole('status')).toHaveText(noticeMessage)
-      const box = await notice.boundingBox()
-      const viewport = page.viewportSize()!
-      expect(box).not.toBeNull()
-      expect(box!.x).toBeGreaterThanOrEqual(0)
-      expect(box!.y).toBeGreaterThanOrEqual(0)
-      expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width)
-      expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height)
-      const action = page.getByRole('button', { name, exact: true })
-      const target = await action.isVisible()
-        ? action.locator('[data-keep-clear]')
-        : page.locator('[data-mobile-menu-toggle]')
-      const targetBox = await target.boundingBox()
-      expect(targetBox).not.toBeNull()
-      const overlapWidth = Math.max(0, Math.min(box!.x + box!.width, targetBox!.x + targetBox!.width) - Math.max(box!.x, targetBox!.x))
-      const overlapHeight = Math.max(0, Math.min(box!.y + box!.height, targetBox!.y + targetBox!.height) - Math.max(box!.y, targetBox!.y))
-      expect(overlapWidth * overlapHeight).toBe(0)
-      await page.screenshot({ path: test.info().outputPath('aviso-' + name + '.png') })
-    }
-  })
-
   test('respeta la paleta de marca', async ({ page }) => {
     await page.goto('/')
     const colors = await page.evaluate(() => ({
@@ -251,8 +146,6 @@ test.describe('US4 — adaptación y fallos', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tu antojo, en camino.')
     await expect(page.getByText(description, { exact: true })).toBeVisible()
     await expect(page.getByTestId('categories').locator('[data-category-label]')).toHaveText(categoryNames)
-    await activateFuture(page, 'Bebidas')
-    await expect(page.getByRole('status')).toHaveText(noticeMessage)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   })
 })
