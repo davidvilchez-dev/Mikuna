@@ -38,4 +38,14 @@ Requisitos: Terraform 1.9 o superior, AWS CLI y una sesión iniciada en la cuent
 
 **El archivo `terraform.tfstate` contiene contraseñas: no se sube ni se borra** mientras existan recursos.
 
-Para retirar todo: `terraform destroy`, y borrar a mano `/mikuna/secrets`.
+## Pausar hasta la exposición
+
+```powershell
+.\pausa.ps1 pausar     # copia la base y borra lo que cobra por hora
+.\pausa.ps1 encender   # lo vuelve a crear y restaura la base (20 a 30 minutos)
+```
+
+La dirección web y los datos se conservan. Al pausar, borrar en GitHub la variable
+`MIKUNA_BACKEND_INSTANCE_ID`; al encender, ponerla con el ID nuevo y lanzar el workflow del backend.
+
+Para retirar todo: `terraform destroy`, y borrar a mano `/mikuna/secrets` y las copias `mikuna-pausa-*` en RDS.

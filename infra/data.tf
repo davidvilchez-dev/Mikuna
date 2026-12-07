@@ -4,6 +4,9 @@ resource "random_password" "database" {
 }
 
 resource "aws_db_instance" "main" {
+  count = var.paused ? 0 : 1
+
+  snapshot_identifier    = var.db_snapshot != "" ? var.db_snapshot : null
   identifier             = "mikuna-db"
   engine                 = "postgres"
   engine_version         = "17"
@@ -11,7 +14,7 @@ resource "aws_db_instance" "main" {
   allocated_storage      = 20
   storage_type           = "gp3"
   storage_encrypted      = true
-  db_name                = "mikuna_db"
+  db_name                = var.db_snapshot != "" ? null : "mikuna_db"
   username               = "mikuna"
   password               = random_password.database.result
   vpc_security_group_ids = [aws_security_group.database.id]
@@ -23,13 +26,18 @@ resource "aws_db_instance" "main" {
   skip_final_snapshot = true
   deletion_protection = false
   apply_immediately   = true
+
+  # Solo cuentan al crear: cambiarlos después no debe reemplazar la base.
+  lifecycle {
+    ignore_changes = [snapshot_identifier, db_name]
+  }
 }
 
 resource "aws_db_instance" "replica" {
-  count = var.enable_read_replica ? 1 : 0
+  count = var.enable_read_replica && !var.paused ? 1 : 0
 
   identifier             = "mikuna-db-replica"
-  replicate_source_db    = aws_db_instance.main.identifier
+  replicate_source_db    = aws_db_instance.main[0].identifier
   instance_class         = "db.t4g.micro"
   vpc_security_group_ids = [aws_security_group.database.id]
   publicly_accessible    = false
@@ -43,6 +51,8 @@ resource "aws_elasticache_subnet_group" "main" {
 }
 
 resource "aws_elasticache_replication_group" "main" {
+  count = var.paused ? 0 : 1
+
   replication_group_id       = "mikuna-redis"
   description                = "Cache y contadores de Mikuna"
   engine                     = "valkey"

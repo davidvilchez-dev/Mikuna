@@ -166,4 +166,4 @@ jobs:
             test "$status" = Success
           done
           # De aquí parte cualquier instancia que se cree después.
-          aws s3 cp "s3://$ARTIFACT_BUCKET/$JAR_KEY" "s3://$ARTIFACT_BUCKET/backend/latest.jar" --only-show-errors
+          aws s3 cp release/backend-0.0.1-SNAPSHOT.jar "s3://$ARTIFACT_BUCKET/backend/latest.jar" --only-show-errors

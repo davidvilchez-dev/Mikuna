@@ -32,8 +32,11 @@ resource "aws_cloudfront_function" "spa" {
 }
 
 locals {
-  api_origin_domain = var.enable_scaling ? aws_lb.backend[0].dns_name : aws_eip.backend.public_dns
-  api_origin_port   = var.enable_scaling ? 80 : 8080
+  # En pausa no hay backend: el origen queda apuntando al bucket y la API responde con error.
+  api_origin_domain = var.paused ? aws_s3_bucket.site.bucket_regional_domain_name : (
+    local.scaling ? aws_lb.backend[0].dns_name : aws_eip.backend[0].public_dns
+  )
+  api_origin_port = local.scaling || var.paused ? 80 : 8080
 }
 
 resource "aws_cloudfront_distribution" "main" {

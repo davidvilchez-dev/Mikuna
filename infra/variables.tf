@@ -21,6 +21,18 @@ variable "create_github_oidc_provider" {
   default     = true
 }
 
+variable "paused" {
+  description = "Borra lo que cobra por hora (EC2, RDS, ElastiCache e IP). Usar pausa.ps1, que guarda antes la base."
+  type        = bool
+  default     = false
+}
+
+variable "db_snapshot" {
+  description = "Copia de la que se restaura la base al volver de una pausa. Vacío = base nueva."
+  type        = string
+  default     = ""
+}
+
 variable "enable_scaling" {
   description = "Balanceador y segunda instancia del backend. Cuesta más: activar solo para pruebas y exposición."
   type        = bool

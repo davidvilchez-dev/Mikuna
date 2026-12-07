@@ -1,5 +1,6 @@
 /* ---------- Panel del restaurante: marco ---------- */
-.rl {
+/* «.rl.app-shell» y «.app-icon.…»: deben ganar a app-shell.css y AuthLayout aunque carguen después. */
+.rl.app-shell {
 
 
   display: grid; grid-template-columns: 264px minmax(0, 1fr); min-height: 100vh; background: #F5F6F8; color: var(--color-mikuna-indigo);
@@ -23,7 +24,7 @@
 .rl-business-text { display: grid; flex: 1; min-width: 0; line-height: 1.3; }
 .rl-business strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rl-business small { color: var(--color-mikuna-gray); font-size: 13px; }
-.rl-business-chevron { width: 18px; height: 18px; flex-shrink: 0; color: var(--color-mikuna-gray); }
+.app-icon.rl-business-chevron { width: 18px; height: 18px; flex-shrink: 0; color: var(--color-mikuna-gray); }
 .rl-business[aria-expanded="true"] .rl-business-chevron { transform: rotate(180deg); }
 .rl-branch-menu {
   position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0; display: grid; max-height: 60vh; overflow-y: auto; padding: 6px;
@@ -89,7 +90,7 @@
 .rl-tabs { display: none; }
 
 @media (max-width: 900px) {
-  .rl { grid-template-columns: 1fr; padding-bottom: 76px; }
+  .rl.app-shell { grid-template-columns: 1fr; padding-bottom: 76px; }
   .rl-side { display: none; }
   .rl-top { padding: 0 16px; }
   .rl-top-logo { display: block; }

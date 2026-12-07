@@ -36,8 +36,9 @@
 .auth-split .auth-submit:focus-visible { outline: 3px solid var(--color-mikuna-indigo); outline-offset: 3px; }
 
 .auth-input-wrap { position: relative; }
-.auth-input-wrap:has(.auth-reveal) input { padding-right: 52px; }
-.auth-input-icon input { padding-left: 46px; }
+/* Más específicas que «.auth-field input» (auth.css): en producción el orden de los CSS puede cambiar. */
+.auth-field .auth-input-wrap:has(.auth-reveal) input { padding-right: 52px; }
+.auth-field .auth-input-wrap.auth-input-icon input { padding-left: 46px; }
 .auth-field-icon { position: absolute; top: 50%; left: 15px; width: 20px; height: 20px; transform: translateY(-50%); fill: none; stroke: var(--color-mikuna-gray); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .auth-input-wrap:focus-within .auth-field-icon { stroke: var(--color-mikuna-orange-deep); }
 .auth-field input::placeholder { color: color-mix(in srgb, var(--color-mikuna-gray) 65%, transparent); }

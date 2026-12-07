@@ -24,6 +24,8 @@
   font: inherit;
   resize: vertical;
 }
+/* Mismas medidas, más específicas que «.app-shell textarea» (app-shell.css): no dependen del orden de carga. */
+.app-shell .restaurant-field-textarea textarea { min-height: 90px; padding: 12px 14px; font: inherit; }
 .restaurant-field-textarea textarea[aria-invalid='true'] { border-color: #B42318; }
 
 .restaurant-days { display: grid; gap: 10px; }

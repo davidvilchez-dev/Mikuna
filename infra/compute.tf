@@ -6,14 +6,16 @@ resource "random_password" "jwt" {
 # Configuración que depende de la infraestructura. Las claves de terceros van aparte, en /mikuna/secrets,
 # que se crea a mano para que no pasen por Terraform.
 resource "aws_ssm_parameter" "infra_env" {
+  count = var.paused ? 0 : 1
+
   name = "/mikuna/infra-env"
   type = "SecureString"
   value = join("\n", [
-    "DB_URL=jdbc:postgresql://${aws_db_instance.main.address}:5432/${aws_db_instance.main.db_name}",
-    "DB_USERNAME=${aws_db_instance.main.username}",
+    "DB_URL=jdbc:postgresql://${aws_db_instance.main[0].address}:5432/mikuna_db",
+    "DB_USERNAME=${aws_db_instance.main[0].username}",
     "DB_PASSWORD=${random_password.database.result}",
     "SPRING_PROFILES_ACTIVE=redis",
-    "REDIS_HOST=${aws_elasticache_replication_group.main.primary_endpoint_address}",
+    "REDIS_HOST=${aws_elasticache_replication_group.main[0].primary_endpoint_address}",
     "REDIS_PORT=6379",
     "SPRING_DATA_REDIS_SSL_ENABLED=true",
     "MIKUNA_JWT_SECRET=${random_password.jwt.result}",
@@ -67,7 +69,7 @@ data "aws_ssm_parameter" "al2023" {
 }
 
 resource "aws_instance" "backend" {
-  count = var.enable_scaling ? 2 : 1
+  count = var.paused ? 0 : (var.enable_scaling ? 2 : 1)
 
   ami                         = data.aws_ssm_parameter.al2023.value
   instance_type               = "t3.micro"
@@ -104,6 +106,8 @@ resource "aws_instance" "backend" {
 
 # IP fija para la primera instancia: su nombre es el origen de CloudFront cuando no hay balanceador.
 resource "aws_eip" "backend" {
+  count = var.paused ? 0 : 1
+
   domain   = "vpc"
   instance = aws_instance.backend[0].id
 }
