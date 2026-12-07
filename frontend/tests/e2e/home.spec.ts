@@ -84,6 +84,8 @@ test.describe('US3 — navegación y avisos', () => {
     await expect(toggle).toBeFocused()
     await toggle.click()
     await page.setViewportSize({ width: 1536, height: 1024 })
+    // El navegador avisa del cambio de ancho al dibujar: si se achica de inmediato, el paso por escritorio se pierde.
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
   })
