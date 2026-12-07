@@ -153,12 +153,7 @@
 .cr-mode-options button:disabled { opacity: 0.6; cursor: progress; }
 .cr-mode-options button:focus-visible { outline: 3px solid var(--color-mikuna-indigo); outline-offset: 2px; }
 
-.cr-map-zoomable { position: relative; isolation: isolate; }
 /* Cubre el mapa chico y deja libre la franja de atribución de OpenStreetMap. */
-.cr-map-expand { position: absolute; z-index: 1000; inset: 0 0 22px; display: flex; align-items: flex-start; justify-content: flex-end; padding: 10px; border: 0; border-radius: 12px; background: transparent; cursor: zoom-in; }
-.cr-map-expand span { padding: 7px 14px; border-radius: 999px; background: var(--color-mikuna-white); color: var(--color-mikuna-indigo); font-size: 13px; font-weight: 700; box-shadow: 0 2px 8px rgb(0 0 0 / 0.2); }
-.cr-map-expand:focus-visible { outline: 3px solid var(--color-mikuna-indigo); outline-offset: 2px; }
-.locpick-map.cr-map-large { height: min(62dvh, 560px); }
 .cr-offer-map { display: inline-flex; align-items: center; gap: 6px; justify-self: start; min-height: 36px; margin-top: 4px; padding: 0 14px; border: 1px solid var(--app-border); border-radius: 999px; background: var(--color-mikuna-white); color: var(--color-mikuna-indigo); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .cr-offer-map:hover { border-color: var(--color-mikuna-orange); color: var(--color-mikuna-orange-deep); }
 .cr-offer-map .app-icon { width: 18px; height: 18px; }

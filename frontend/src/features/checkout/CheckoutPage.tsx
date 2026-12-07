@@ -8,6 +8,7 @@ import { useSession } from '../auth/RequireSession'
 import { formatPrice } from '../catalog/catalog-validation'
 import { confirmOrder, getCheckout, type Checkout, type PaymentChoice } from './checkout-api'
 import { AddressDialog } from '../auth/AddressDialog'
+import { AppIcon } from '../auth/AppIcon'
 import { describeSlot, validateReceiver } from './checkout-options'
 import { DeliveryTimeDialog } from './DeliveryTimeDialog'
 import { blockerLabels, confirmationErrorMessage, newConfirmationKey } from './checkout-validation'
@@ -66,9 +67,15 @@ function CheckoutView({ checkout, token, onRefresh, onFailure }: ViewProps) {
       <div className="cart-main">
       <section className="cart-section" aria-labelledby="checkout-lines-title">
         <h2 id="checkout-lines-title">Tu pedido</h2>
-        <ul className="checkout-lines">
+        <ul className="checkout-lines order-lines">
           {cart.lines.map((line) => (
-            <li key={line.id}><span>{line.quantity} x {line.name}</span><span>{line.lineTotal === null ? '-' : formatPrice(line.lineTotal)}</span></li>
+            <li key={line.id}>
+              <span className="order-line-photo" aria-hidden="true">
+                {line.imageUrl ? <img src={line.imageUrl} alt="" loading="lazy" /> : <AppIcon name="box" />}
+              </span>
+              <span className="order-line-text"><strong>{line.quantity} x {line.name}</strong></span>
+              <span className="order-line-total">{line.lineTotal === null ? '-' : formatPrice(line.lineTotal)}</span>
+            </li>
           ))}
         </ul>
         {cart.address && <p className="auth-hint">Entrega en: {cart.address.street}, {cart.address.district}</p>}

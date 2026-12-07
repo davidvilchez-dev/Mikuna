@@ -14,6 +14,8 @@ import {
 } from '../restaurant/orders-logic'
 import { useConfirm } from '../ui/useConfirm'
 import { AppIcon } from '../auth/AppIcon'
+import { MapModal } from '../delivery/MapModal'
+import type { RoutePoint } from '../delivery/RouteMap'
 import { cancelOrder, getOrder, paymentStatusLabel, type Order } from './checkout-api'
 import { getTracking, type Tracking } from './tracking-api'
 import {
@@ -50,6 +52,7 @@ export function OrderPage() {
   const [offline, setOffline] = useState(false)
   const [now, setNow] = useState(() => Date.now())
   const [confirmDialog, confirm] = useConfirm()
+  const [mapExpanded, setMapExpanded] = useState(false)
   const token = session.token
 
   useEffect(() => {
@@ -148,6 +151,13 @@ export function OrderPage() {
     }
   }
 
+  const courier = tracking?.courierLocation
+  const destination = tracking?.destination
+  const mapPoints: RoutePoint[] = courier ? [
+    { kind: 'courier', latitude: courier.latitude, longitude: courier.longitude, label: 'Tu repartidor' },
+    ...(destination ? [{ kind: 'dropoff' as const, latitude: destination.latitude, longitude: destination.longitude, label: 'Tu entrega' }] : []),
+  ] : []
+
   return (
     <AuthLayout title={`Pedido ${orderCode(order.id)}`} description={`${order.restaurant.name} · ${orderStatusLabels[status]}`} wide>
       {notice && <p className="auth-notice" role="status">{notice}</p>}
@@ -197,15 +207,12 @@ export function OrderPage() {
           </ol>
           {tracking.courierLocation ? (
             <div className="tracking-location tracking-map" role="status">
-              <Suspense fallback={<p className="auth-hint">Cargando el mapa…</p>}>
-                <RouteMap
-                  ariaLabel="Mapa con la ubicación de tu repartidor"
-                  points={[
-                    { kind: 'courier', latitude: tracking.courierLocation.latitude, longitude: tracking.courierLocation.longitude, label: 'Tu repartidor' },
-                    ...(tracking.destination ? [{ kind: 'dropoff' as const, latitude: tracking.destination.latitude, longitude: tracking.destination.longitude, label: 'Tu entrega' }] : []),
-                  ]}
-                />
-              </Suspense>
+              <div className="cr-map-zoomable">
+                <Suspense fallback={<p className="auth-hint">Cargando el mapa…</p>}>
+                  <RouteMap ariaLabel="Mapa con la ubicación de tu repartidor" points={mapPoints} />
+                </Suspense>
+                <button type="button" className="cr-map-expand" onClick={() => setMapExpanded(true)}><span>Ampliar mapa</span></button>
+              </div>
               <p className="auth-hint">Ubicación actualizada {formatAge(tracking.courierLocation.updatedAt, now)}</p>
             </div>
           ) : tracking.locationUnavailableReason && (
@@ -250,6 +257,7 @@ export function OrderPage() {
       <Link to="/restaurantes" className="cart-more">Seguir buscando restaurantes</Link>
       </aside>
       </div>
+      {mapExpanded && courier && <MapModal title="Tu repartidor en el mapa" points={mapPoints} legend={false} onClose={() => setMapExpanded(false)} />}
       {confirmDialog}
     </AuthLayout>
   )
