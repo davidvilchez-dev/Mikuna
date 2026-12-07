@@ -80,8 +80,9 @@ ahora.
    **Then** ve únicamente los restaurantes aprobados con cuenta habilitada, con su nombre,
    categoría, zona y su situación de atención (**Abierto**, **Fuera de horario** o **Sin atención
    por ahora**); los que atienden ahora aparecen primero.
-2. **Given** un texto de nombre, **When** busca, **Then** ve los restaurantes cuyo nombre lo contiene,
-   sin distinguir mayúsculas, minúsculas ni tildes.
+2. **Given** un texto, **When** busca, **Then** ve los restaurantes cuyo nombre o categoría lo contiene,
+   o que tienen disponible un plato cuyo nombre o categoría lo contiene, sin distinguir mayúsculas,
+   minúsculas ni tildes.
 3. **Given** una categoría o una zona, **When** filtra, **Then** ve solo los restaurantes de esa
    categoría o ubicación; combinar criterios restringe el resultado.
 4. **Given** criterios sin coincidencias, **When** busca, **Then** se informa claramente que no hay
@@ -163,9 +164,10 @@ Los códigos RF originales se conservan; las referencias FR son internas de esta
   mostrar ni a editar.
 - **FR-006 (RF-04/RF-08)**: Un restaurante SOLO DEBE gestionar productos de su propio restaurante.
   El restaurante propietario se determina por la sesión, nunca por datos enviados por el cliente.
-- **FR-007 (RF-09)**: Un cliente DEBE poder buscar restaurantes por nombre, por categoría y por
-  ubicación (distrito o zona), de forma individual o combinada, con coincidencia parcial de nombre
-  sin distinguir mayúsculas ni tildes.
+- **FR-007 (RF-09)**: Un cliente DEBE poder buscar restaurantes por texto, por categoría y por
+  ubicación (distrito o zona), de forma individual o combinada. El texto coincide parcialmente, sin
+  distinguir mayúsculas ni tildes, con el nombre o la categoría del restaurante y con el nombre o la
+  categoría de sus platos disponibles.
 - **FR-008 (RF-09)**: Los resultados de búsqueda DEBEN incluir únicamente restaurantes **visibles**:
   aprobados y con cuenta habilitada (spec 002 y 003). Cada resultado muestra nombre, categoría,
   zona, descripción breve y su situación de atención: **Abierto** cuando está **habilitado para

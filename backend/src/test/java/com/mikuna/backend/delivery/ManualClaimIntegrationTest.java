@@ -42,7 +42,13 @@ class ManualClaimIntegrationTest extends DeliveryTestSupport {
         UUID order = readyOrder("man-1");
 
         assertThat(orderStatus(order)).isEqualTo("READY");
+        jdbc.update("update pedidos set delivery_latitude = -13.15, delivery_longitude = -74.22 where id = ?", order);
+        jdbc.update("update restaurantes set latitude = -13.16, longitude = -74.21");
         getAs(tokenA, COURIER + "/deliveries/available").andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].restaurantLatitude").value(-13.16))
+                .andExpect(jsonPath("$[0].restaurantLongitude").value(-74.21))
+                .andExpect(jsonPath("$[0].deliveryLatitude").value(-13.15))
+                .andExpect(jsonPath("$[0].deliveryLongitude").value(-74.22))
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].orderId").value(order.toString()))
                 .andExpect(jsonPath("$[0].deliveryFee").value(5.0));

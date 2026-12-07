@@ -8,6 +8,7 @@ import com.mikuna.backend.order.dto.OrderResponse;
 import com.mikuna.backend.order.dto.TrackingResponse;
 import com.mikuna.backend.order.service.CheckoutService;
 import com.mikuna.backend.order.service.CheckoutTransaction;
+import com.mikuna.backend.order.service.OrderLineImages;
 import com.mikuna.backend.order.service.OrderStatusService;
 import com.mikuna.backend.order.service.TrackingService;
 import jakarta.validation.Valid;
@@ -37,9 +38,11 @@ public class OrderController {
     private final OrderStatusService statusService;
     private final TrackingService tracking;
     private final Clock clock;
+    private final OrderLineImages images;
 
     public OrderController(CheckoutService service, OrderStatusService statusService, TrackingService tracking,
-            Clock clock) {
+            Clock clock, OrderLineImages images) {
+        this.images = images;
         this.clock = clock;
         this.service = service;
         this.statusService = statusService;
@@ -65,7 +68,7 @@ public class OrderController {
             @Valid @RequestBody(required = false) DecisionRequest request) {
         OrderStatusService.Result result = statusService.cancel(principal.id(), id,
                 request == null ? null : request.reason());
-        return OrderResponse.of(result.order(), result.payment(), Instant.now(clock));
+        return pictured(OrderResponse.of(result.order(), result.payment(), Instant.now(clock)));
     }
 
     /** Estado, etapas y, solo con el pedido Recogido, la ubicación del repartidor (RF-27, RF-28). */
@@ -76,6 +79,10 @@ public class OrderController {
 
     @GetMapping("/{id}")
     public OrderResponse get(@AuthenticationPrincipal AccountPrincipal principal, @PathVariable UUID id) {
-        return service.get(principal.id(), id);
+        return pictured(service.get(principal.id(), id));
+    }
+
+    private OrderResponse pictured(OrderResponse order) {
+        return order.withImages(images.of(order.lines().stream().map(OrderResponse.Line::productId).toList()));
     }
 }

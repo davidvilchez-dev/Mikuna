@@ -193,6 +193,8 @@ cambio, con estado anterior, nuevo, fecha y responsable.
 - **FR-011a**: Si la reserva venció o no puede cobrarse al aceptar, el sistema MUST pasar el pedido a
   Cancelado, con motivo "reserva vencida" y el sistema como responsable, sin cobro, e informar al
   restaurante.
+- **FR-016**: Al restaurante el sistema MUST mostrarle el lugar de entrega (calle y distrito) sin la referencia
+  de la vivienda, que solo reciben el cliente y quien reparte.
 - **FR-012**: El sistema MUST registrar cada cambio de estado con estado anterior, estado nuevo, fecha y
   hora y el responsable: cuenta y rol, o «sistema» cuando el cambio no lo origina ninguna cuenta (FR-011a).
 - **FR-013**: El sistema MUST dejar el pedido Listo para recoger disponible para la asignación de

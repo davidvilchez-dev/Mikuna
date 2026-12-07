@@ -35,6 +35,8 @@ import {
   type CourierAction,
 } from './courier-logic'
 import type { RoutePoint } from './RouteMap'
+import { MapModal } from './MapModal'
+import { RouteLegend } from './RouteLegend'
 import { orderCode } from '../restaurant/orders-logic'
 import { formatPrice } from '../catalog/catalog-validation'
 import { sharingMessages, startLocationSharing, type SharingState } from './location-sender'
@@ -42,6 +44,13 @@ import './courier.css'
 
 /** Leaflet solo se descarga cuando hay una entrega con punto marcado. */
 const RouteMap = lazy(() => import('./RouteMap'))
+
+function offerPoints(offer: AvailableDelivery): RoutePoint[] {
+  const points: RoutePoint[] = []
+  if (offer.restaurantLatitude != null && offer.restaurantLongitude != null) points.push({ kind: 'pickup', latitude: offer.restaurantLatitude, longitude: offer.restaurantLongitude, label: 'Recoger aquí' })
+  if (offer.deliveryLatitude != null && offer.deliveryLongitude != null) points.push({ kind: 'dropoff', latitude: offer.deliveryLatitude, longitude: offer.deliveryLongitude, label: 'Entregar aquí' })
+  return points
+}
 
 type ViewState =
   | { kind: 'loading' }
@@ -57,6 +66,8 @@ export function CourierPage() {
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
   const [pin, setPin] = useState('')
+  const [offerMapId, setOfferMapId] = useState<string | null>(null)
+  const [expandedId, setExpandedId] = useState<string | null>(null)
   const [reasonError, setReasonError] = useState<string | undefined>()
   const [busy, setBusy] = useState(false)
   // Aviso fijo (no emergente) tras rechazar una entrega, para que quede claro qué pasó con ella.
@@ -269,6 +280,9 @@ export function CourierPage() {
                     <strong>{offer.restaurantName}</strong>
                     <span>Recoger: {offer.restaurantAddress ?? 'ver al tomarlo'}{offer.restaurantZone ? `, ${offer.restaurantZone}` : ''}</span>
                     <span>Entregar: {offer.deliveryStreet}, {offer.deliveryDistrict}</span>
+                    <button type="button" className="cr-offer-map" onClick={() => setOfferMapId(offer.orderId)}>
+                      <AppIcon name="pin" />Ver en el mapa
+                    </button>
                     <span className="cr-offer-tags">
                       <em>{offer.itemCount} {offer.itemCount === 1 ? 'producto' : 'productos'}</em>
                       <em className={offer.cashToCollect !== null ? 'cr-offer-cash' : ''}>
@@ -282,6 +296,14 @@ export function CourierPage() {
                     <button type="button" className="auth-submit" disabled={busy} onClick={() => void claim(offer)}>Tomar pedido</button>
                   </div>
                 </article>
+              ))}
+              {view.offers.filter((offer) => offer.orderId === offerMapId).map((offer) => (
+                <MapModal key={offer.orderId} title={`Recorrido: ${offer.restaurantName}`} points={offerPoints(offer)} onClose={() => setOfferMapId(null)}>
+                  <p className="auth-hint">Recoger: {offer.restaurantAddress ?? offer.restaurantName}<br />Entregar: {offer.deliveryStreet}, {offer.deliveryDistrict}</p>
+                  <button type="button" className="auth-submit" disabled={busy} onClick={() => { setOfferMapId(null); void claim(offer) }}>
+                    Tomar pedido · ganas {formatPrice(offer.deliveryFee)}
+                  </button>
+                </MapModal>
               ))}
             </section>
           )}
@@ -391,13 +413,17 @@ export function CourierPage() {
                     {hasPoint ? (
                       <>
                       <Suspense fallback={<p className="auth-description" role="status">Cargando el mapa…</p>}>
-                        <RouteMap points={mapPoints} ariaLabel="Mapa de la entrega: tu ubicación, el local y el destino" />
+                        <div className="cr-map-zoomable">
+                          <RouteMap points={mapPoints} ariaLabel="Mapa de la entrega: tu ubicación, el local y el destino" />
+                          <button type="button" className="cr-map-expand" onClick={() => setExpandedId(delivery.orderId)}>
+                            <span>Ampliar mapa</span>
+                          </button>
+                        </div>
                       </Suspense>
-                      <div className="rm-legend" aria-hidden="true">
-                        {myPosition && <span><i className="rm-l-courier" />Tú</span>}
-                        {mapPoints.some((p) => p.kind === 'pickup') && <span><i className="rm-l-pickup" />Recoger</span>}
-                        {mapPoints.some((p) => p.kind === 'dropoff') && <span><i className="rm-l-dropoff" />Entregar</span>}
-                      </div>
+                      <RouteLegend points={mapPoints} />
+                      {expandedId === delivery.orderId && (
+                        <MapModal title={`Mapa del pedido ${orderCode(delivery.orderId)}`} points={mapPoints} onClose={() => setExpandedId(null)} />
+                      )}
                       </>
                     ) : (
                       <div className="cr-nomap">

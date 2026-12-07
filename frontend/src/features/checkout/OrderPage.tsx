@@ -13,6 +13,7 @@ import {
   remainingMs,
 } from '../restaurant/orders-logic'
 import { useConfirm } from '../ui/useConfirm'
+import { AppIcon } from '../auth/AppIcon'
 import { cancelOrder, getOrder, paymentStatusLabel, type Order } from './checkout-api'
 import { getTracking, type Tracking } from './tracking-api'
 import {
@@ -214,9 +215,15 @@ export function OrderPage() {
       )}
       <section className="cart-section" aria-labelledby="order-lines-title">
         <h2 id="order-lines-title">Productos</h2>
-        <ul className="checkout-lines">
+        <ul className="checkout-lines order-lines">
           {order.lines.map((line) => (
-            <li key={line.productId}><span>{line.quantity} x {line.name} ({formatPrice(line.unitPrice)} c/u)</span><span>{formatPrice(line.lineTotal)}</span></li>
+            <li key={line.productId}>
+              <span className="order-line-photo" aria-hidden="true">
+                {line.imageUrl ? <img src={line.imageUrl} alt="" loading="lazy" /> : <AppIcon name="box" />}
+              </span>
+              <span className="order-line-text"><strong>{line.quantity} x {line.name}</strong><small>{formatPrice(line.unitPrice)} c/u</small></span>
+              <span className="order-line-total">{formatPrice(line.lineTotal)}</span>
+            </li>
           ))}
         </ul>
         <p className="auth-hint">Entrega en: {order.delivery.street}, {order.delivery.district}{order.delivery.reference ? ` (${order.delivery.reference})` : ''}</p>

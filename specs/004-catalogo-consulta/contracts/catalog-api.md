@@ -19,7 +19,7 @@ Solo `GET`. **No enviar `Authorization`**: un token inválido en estas rutas res
 
 | Método y ruta | Acción | Resultados |
 | --- | --- | --- |
-| `GET /api/public/restaurants?name=&category=&zone=&page=&size=` | Busca restaurantes visibles (RF-09). Criterios opcionales y combinables; `name` contiene el texto sin distinguir mayúsculas ni tildes; `category` y `zone` por igualdad con el mismo criterio. Orden: `OPEN` primero, luego por nombre. | 200 `PageResponse<PublicRestaurantResponse>` (vacía si no hay); 400 `page`/`size` inválidos |
+| `GET /api/public/restaurants?name=&category=&zone=&page=&size=` | Busca restaurantes visibles (RF-09). Criterios opcionales y combinables; `name` es el texto buscado: coincide parcialmente, sin distinguir mayúsculas ni tildes, con el nombre o la categoría del restaurante, o con el nombre o la categoría de un plato disponible; `category` y `zone` por igualdad con el mismo criterio. Orden: `OPEN` primero, luego por nombre. | 200 `PageResponse<PublicRestaurantResponse>` (vacía si no hay); 400 `page`/`size` inválidos |
 | `GET /api/public/restaurants/filters` | Categorías y zonas existentes entre los restaurantes visibles (FR-009) | 200 `{ "categories": ["..."], "zones": ["..."] }` |
 | `GET /api/public/restaurants/{id}/catalog?page=&size=` | Catálogo de un restaurante visible (RF-10) | 200 `CatalogResponse`; 404 si no existe o no es visible |
 

@@ -9,6 +9,7 @@ import com.mikuna.backend.payment.model.PaymentStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /** Pedido con sus datos fijados al confirmar y el estado de su pago. No expone referencias de la pasarela. */
@@ -24,7 +25,16 @@ public record OrderResponse(UUID id, String status, RestaurantInfo restaurant, L
     public record RestaurantInfo(UUID id, String name) {
     }
 
-    public record Line(UUID productId, String name, BigDecimal unitPrice, int quantity, BigDecimal lineTotal) {
+    /** {@code imageUrl}: foto actual del plato; solo viaja en la consulta y la cancelación del pedido. */
+    public record Line(UUID productId, String name, BigDecimal unitPrice, int quantity, BigDecimal lineTotal,
+            @JsonInclude(JsonInclude.Include.NON_NULL) String imageUrl) {
+    }
+
+    public OrderResponse withImages(Map<UUID, String> images) {
+        List<Line> pictured = lines.stream().map(line -> new Line(line.productId(), line.name(), line.unitPrice(),
+                line.quantity(), line.lineTotal(), images.get(line.productId()))).toList();
+        return new OrderResponse(id, status, restaurant, pictured, delivery, totals, payment, createdAt, options,
+                expiresAt, secondsToExpire, cancellation);
     }
 
     public record Delivery(String label, String street, String district, String reference, String contactPhone) {
@@ -72,6 +82,6 @@ public record OrderResponse(UUID id, String status, RestaurantInfo restaurant, L
 
     private static Line line(OrderLine line) {
         return new Line(line.getProductId(), line.getProductName(), line.getUnitPrice(), line.getQuantity(),
-                line.getLineTotal());
+                line.getLineTotal(), null);
     }
 }

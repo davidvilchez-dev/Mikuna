@@ -1,7 +1,5 @@
 package com.mikuna.backend.order.controller;
 
-import com.mikuna.backend.catalog.model.Product;
-import com.mikuna.backend.catalog.repository.ProductRepository;
 import com.mikuna.backend.common.exception.OrderConflictException;
 import com.mikuna.backend.common.exception.RegistrationValidationException;
 import com.mikuna.backend.common.security.AccountPrincipal;
@@ -9,7 +7,9 @@ import com.mikuna.backend.order.dto.DecisionRequest;
 import com.mikuna.backend.order.dto.RestaurantOrderResponse;
 import com.mikuna.backend.order.model.OrderStatus;
 import com.mikuna.backend.order.model.Order;
+import com.mikuna.backend.order.model.OrderLine;
 import com.mikuna.backend.order.repository.OrderRepository;
+import com.mikuna.backend.order.service.OrderLineImages;
 import com.mikuna.backend.order.service.OrderStatusService;
 import com.mikuna.backend.restaurant.model.Restaurant;
 import com.mikuna.backend.restaurant.repository.RestaurantRepository;
@@ -42,15 +42,15 @@ public class RestaurantOrderController {
 
     private final OrderStatusService service;
     private final Clock clock;
-    private final ProductRepository products;
+    private final OrderLineImages lineImages;
     private final OrderRepository orders;
     private final RestaurantRepository restaurants;
 
-    public RestaurantOrderController(OrderStatusService service, Clock clock, ProductRepository products,
+    public RestaurantOrderController(OrderStatusService service, Clock clock, OrderLineImages lineImages,
             OrderRepository orders, RestaurantRepository restaurants) {
         this.service = service;
         this.clock = clock;
-        this.products = products;
+        this.lineImages = lineImages;
         this.orders = orders;
         this.restaurants = restaurants;
     }
@@ -149,18 +149,8 @@ public class RestaurantOrderController {
         return RestaurantOrderResponse.of(result.order(), result.payment(), Instant.now(clock), images);
     }
 
-    /** Foto actual de cada plato de los pedidos, en una sola consulta; los platos sin imagen no aparecen. */
     private Map<UUID, String> images(List<Order> list) {
-        Set<UUID> ids = new java.util.HashSet<>();
-        list.forEach(order -> order.getLines().forEach(line -> ids.add(line.getProductId())));
-        Map<UUID, String> images = new HashMap<>();
-        if (!ids.isEmpty()) {
-            for (Product product : products.findAllById(ids)) {
-                if (product.getImageUrl() != null) {
-                    images.put(product.getId(), product.getImageUrl());
-                }
-            }
-        }
-        return images;
+        return lineImages.of(list.stream().flatMap(order -> order.getLines().stream())
+                .map(OrderLine::getProductId).toList());
     }
 }

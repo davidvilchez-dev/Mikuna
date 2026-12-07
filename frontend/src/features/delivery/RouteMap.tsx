@@ -18,6 +18,8 @@ interface RouteMapProps {
   points: RoutePoint[]
   ariaLabel: string
   className?: string
+  /** Mapa grande: la rueda del ratón acerca y aleja. */
+  wheelZoom?: boolean
 }
 
 const PIN_SVG = `<svg viewBox="0 0 32 42" width="34" height="44" aria-hidden="true">
@@ -36,7 +38,7 @@ function iconFor(kind: RoutePointKind): L.DivIcon {
  * recrear el mapa (el repartidor se actualiza cada pocos segundos) y el encuadre solo se recalcula cuando aparece
  * o desaparece un punto, para no quitarle el mapa a quien lo está moviendo.
  */
-export default function RouteMap({ points, ariaLabel, className }: RouteMapProps) {
+export default function RouteMap({ points, ariaLabel, className, wheelZoom = false }: RouteMapProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
   const markersRef = useRef<Map<RoutePointKind, L.Marker>>(new Map())
@@ -45,7 +47,7 @@ export default function RouteMap({ points, ariaLabel, className }: RouteMapProps
   useEffect(() => {
     const container = containerRef.current
     if (!container) return
-    const map = L.map(container, { center: [-13.15878, -74.22321], zoom: 15, maxZoom: 19, zoomControl: false, scrollWheelZoom: false })
+    const map = L.map(container, { center: [-13.15878, -74.22321], zoom: 15, maxZoom: 19, zoomControl: false, scrollWheelZoom: wheelZoom })
     L.control.zoom({ position: 'bottomright', zoomInTitle: 'Acercar', zoomOutTitle: 'Alejar' }).addTo(map)
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
@@ -54,7 +56,7 @@ export default function RouteMap({ points, ariaLabel, className }: RouteMapProps
     mapRef.current = map
     const markers = markersRef.current
     return () => { map.remove(); mapRef.current = null; markers.clear(); fitKeyRef.current = '' }
-  }, [])
+  }, [wheelZoom])
 
   useEffect(() => {
     const map = mapRef.current
@@ -81,7 +83,8 @@ export default function RouteMap({ points, ariaLabel, className }: RouteMapProps
     if (key !== fitKeyRef.current && points.length > 0) {
       fitKeyRef.current = key
       const bounds = L.latLngBounds(points.map((p) => [p.latitude, p.longitude] as [number, number]))
-      map.fitBounds(bounds, { padding: [48, 48], maxZoom: 17, animate: false })
+      // Arriba hace falta más margen: la etiqueta va sobre el pin.
+      map.fitBounds(bounds, { paddingTopLeft: [56, 96], paddingBottomRight: [56, 32], maxZoom: 17, animate: false })
     }
   }, [points])
 

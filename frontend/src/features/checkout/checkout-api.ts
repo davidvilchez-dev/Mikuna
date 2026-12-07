@@ -24,7 +24,7 @@ export interface Order {
   id: string
   status: OrderStatus
   restaurant: { id: string; name: string }
-  lines: { productId: string; name: string; unitPrice: number; quantity: number; lineTotal: number }[]
+  lines: { productId: string; name: string; unitPrice: number; quantity: number; lineTotal: number; imageUrl?: string | null }[]
   delivery: { label: string | null; street: string; district: string; reference: string | null; contactPhone: string | null }
   totals: { subtotal: number; deliveryFee: number; commission: number; total: number }
   payment: { method: string; status: PaymentStatus }

@@ -4,6 +4,7 @@ import com.mikuna.backend.catalog.dto.PublicProductList;
 import com.mikuna.backend.catalog.dto.PublicProductResponse;
 import com.mikuna.backend.catalog.dto.RestaurantSnapshot;
 import com.mikuna.backend.catalog.dto.RestaurantSnapshotList;
+import com.mikuna.backend.catalog.model.Product;
 import com.mikuna.backend.catalog.repository.ProductRepository;
 import com.mikuna.backend.common.cache.CacheNames;
 import com.mikuna.backend.common.cache.PublicCatalogChanged;
@@ -17,6 +18,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -67,7 +69,10 @@ public class PublicCatalogCache {
         this.scheduler = scheduler;
     }
 
-    /** Restaurantes visibles con su portada de respaldo resuelta en una sola consulta (research §7). */
+    /**
+     * Restaurantes visibles con su portada de respaldo (research §7) y los términos de sus platos, cada cosa
+     * resuelta en una sola consulta.
+     */
     @Cacheable(cacheNames = CacheNames.PUBLIC_RESTAURANTS, key = "'" + ALL + "'")
     @Transactional(readOnly = true)
     public RestaurantSnapshotList restaurants() {
@@ -78,9 +83,18 @@ public class PublicCatalogCache {
                 : products.firstAvailableImageByRestaurant(withoutCover).stream()
                         .collect(Collectors.toMap(ProductRepository.FirstImage::getRestaurantId,
                                 ProductRepository.FirstImage::getImageUrl));
+        Map<UUID, List<Product>> dishes = visible.isEmpty() ? Map.of()
+                : products.findByRestaurantIdInAndActiveTrueAndAvailableTrue(
+                                visible.stream().map(Restaurant::getId).toList()).stream()
+                        .collect(Collectors.groupingBy(Product::getRestaurantId));
         return new RestaurantSnapshotList(visible.stream()
-                .map(r -> RestaurantSnapshot.from(r, fallbackCovers.get(r.getId())))
+                .map(r -> RestaurantSnapshot.from(r, fallbackCovers.get(r.getId()),
+                        dishTerms(dishes.getOrDefault(r.getId(), List.of()))))
                 .toList());
+    }
+
+    private static List<String> dishTerms(List<Product> dishes) {
+        return dishes.stream().flatMap(p -> Stream.of(p.getName(), p.getCategory())).distinct().sorted().toList();
     }
 
     /** Todos los productos activos y disponibles del restaurante, en el orden de la carta. */

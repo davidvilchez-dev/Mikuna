@@ -200,6 +200,23 @@ class PublicCatalogServiceTest {
     }
 
     @Test
+    void elTextoTambienEncuentraPorCategoriaDelLocalYPorSusPlatosDisponibles() {
+        Restaurant kimsa = restaurant("Kimsa", "Pizzas y pastas", "Centro", true);
+        Restaurant dorado = restaurant("El Dorado", "Pollería", "Centro", true);
+        visible(kimsa, dorado);
+        Product lasagna = Product.create(kimsa.getId(), "Lasaña", "Con carne", "Pastas", new BigDecimal("25"),
+                "https://img.test/l.jpg", "l", Instant.parse("2026-11-17T00:00:00Z"));
+        when(products.findByRestaurantIdInAndActiveTrueAndAvailableTrue(List.of(kimsa.getId(), dorado.getId())))
+                .thenReturn(List.of(lasagna));
+
+        assertThat(names(service.search("lasana", null, null, 0, 20))).containsExactly("Kimsa");
+        assertThat(names(service.search("PASTAS", null, null, 0, 20))).containsExactly("Kimsa");
+        assertThat(names(service.search("polleria", null, null, 0, 20))).containsExactly("El Dorado");
+        assertThat(service.search("con carne", null, null, 0, 20).items()).isEmpty();
+        assertThat(service.search("lasana", "Pollería", null, 0, 20).items()).isEmpty();
+    }
+
+    @Test
     void lasOpcionesDeFiltroSonDistintasYOrdenadasSinDistinguirTildes() {
         visible(restaurant("A", "Criolla", "Jesús Nazareno", true), restaurant("B", "criolla", "Huamanga", true),
                 restaurant("C", "Pizza", "Huamanga", true), restaurant("D", "Árabe", "jesus nazareno", true));

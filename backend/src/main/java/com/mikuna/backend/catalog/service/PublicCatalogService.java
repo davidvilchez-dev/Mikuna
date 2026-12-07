@@ -41,7 +41,8 @@ public class PublicCatalogService {
     }
 
     /**
-     * Nombre por coincidencia parcial; categoría y zona por igualdad; todo sin distinguir mayúsculas ni tildes.
+     * El texto ({@code name}) por coincidencia parcial con el nombre o la categoría del local, o con el nombre o la
+     * categoría de un plato disponible; los filtros de categoría y zona por igualdad; todo sin distinguir mayúsculas ni tildes.
      * Las sucursales de una misma cuenta se muestran como una sola tarjeta: la abierta y más cercana al punto de
      * entrega (latitude/longitude); sin punto, la sucursal principal (la más antigua).
      */
@@ -55,7 +56,7 @@ public class PublicCatalogService {
         String zoneQuery = fold(zone);
 
         List<RestaurantSnapshot> candidates = cache.restaurants().items().stream()
-                .filter(r -> nameQuery.isEmpty() || fold(r.name()).contains(nameQuery))
+                .filter(r -> nameQuery.isEmpty() || matchesText(r, nameQuery))
                 .filter(r -> categoryQuery.isEmpty() || fold(r.category()).equals(categoryQuery))
                 .filter(r -> zoneQuery.isEmpty() || fold(r.zone()).equals(zoneQuery))
                 .toList();
@@ -80,6 +81,11 @@ public class PublicCatalogService {
                         .thenComparing(PublicRestaurantResponse::name))
                 .toList();
         return Paging.slice(matches, page, size);
+    }
+
+    private static boolean matchesText(RestaurantSnapshot restaurant, String query) {
+        return Stream.concat(Stream.of(restaurant.name(), restaurant.category()), restaurant.dishTerms().stream())
+                .anyMatch(term -> fold(term).contains(query));
     }
 
     private AttentionStatus attention(RestaurantSnapshot restaurant) {

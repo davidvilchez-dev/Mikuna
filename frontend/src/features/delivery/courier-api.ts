@@ -29,6 +29,11 @@ export interface AvailableDelivery {
   cashToCollect: number | null
   itemCount: number
   readyAt: string | null
+  /** Puntos del local y de la entrega; nulos si no se marcaron en el mapa. */
+  restaurantLatitude?: number | null
+  restaurantLongitude?: number | null
+  deliveryLatitude?: number | null
+  deliveryLongitude?: number | null
 }
 
 export interface CourierDelivery {

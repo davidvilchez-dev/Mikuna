@@ -43,6 +43,13 @@ class OrderQueryIntegrationTest extends OrderTestSupport {
     }
 
     @Test
+    void cadaLineaTraeLaFotoActualDelPlato() throws Exception {
+        jdbc.update("update productos set image_url = 'https://img.test/plato.jpg'");
+        query(token, orderId).andExpect(status().isOk())
+                .andExpect(jsonPath("$.lines[0].imageUrl").value("https://img.test/plato.jpg"));
+    }
+
+    @Test
     void despuesDeLiberarElPagoApareceLiberado() throws Exception {
         payments.release(orderId);
         query(token, orderId).andExpect(jsonPath("$.payment.status").value("RELEASED"));

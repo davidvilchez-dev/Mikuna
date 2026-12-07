@@ -5,10 +5,12 @@ interface ModalProps {
   title: string
   onClose: () => void
   children: ReactNode
+  /** Para contenido que necesita espacio, como un mapa. */
+  wide?: boolean
 }
 
 /** Ventana modal con <dialog> nativo: foco atrapado, Escape y clic fuera para cerrar. */
-export function Modal({ title, onClose, children }: ModalProps) {
+export function Modal({ title, onClose, children, wide }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -19,7 +21,7 @@ export function Modal({ title, onClose, children }: ModalProps) {
   return (
     <dialog
       ref={ref}
-      className="mk-modal"
+      className={wide ? 'mk-modal mk-modal-wide' : 'mk-modal'}
       aria-labelledby="mk-modal-title"
       onClose={onClose}
       onClick={(event) => { if (event.target === ref.current) ref.current?.close() }}

@@ -55,7 +55,10 @@ class RestaurantOrderDecisionIntegrationTest extends OrderStatusTestSupport {
         jdbc.update("update productos set image_url = 'https://img.test/lomo.jpg' where id = ?", lomo);
 
         list(ownerToken, "").andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].lines[0].imageUrl").value("https://img.test/lomo.jpg"));
+                .andExpect(jsonPath("$[0].lines[0].imageUrl").value("https://img.test/lomo.jpg"))
+                // La referencia de la casa es solo para quien reparte.
+                .andExpect(jsonPath("$[0].delivery.street").isNotEmpty())
+                .andExpect(jsonPath("$[0].delivery.reference").doesNotExist());
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .get(RESTAURANT_ORDERS + "/pending-counts").header("Authorization", "Bearer " + ownerToken))
                 .andExpect(status().isOk()).andExpect(jsonPath("$['" + restaurantId + "']").value(1));

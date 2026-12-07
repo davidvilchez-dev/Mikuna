@@ -207,6 +207,8 @@ efecto.
   asignaciones, cambios de estado ni registros.
 - **FR-016**: El sistema MUST mostrar mensajes claros ante acciones no permitidas o estados obsoletos,
   sin exponer detalles internos.
+- **FR-018**: Quien elige pedidos MUST poder ver, antes de tomar uno, los puntos del local y de la entrega en el
+  mapa. La referencia de la vivienda y el teléfono del cliente se entregan solo después de tomarlo.
 - **FR-017**: El sistema MUST denegar (401 o 403) las operaciones del repartidor y del administrador a
   quien no tenga sesión o rol correspondiente.
 

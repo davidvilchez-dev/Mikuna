@@ -3,6 +3,11 @@
 .checkout-lines li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--app-border); }
 .checkout-lines li:last-child { border-bottom: 0; }
 .checkout-lines li span + span { font-weight: 700; white-space: nowrap; }
+.checkout-lines.order-lines li { align-items: center; }
+.order-line-photo { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 64px; height: 64px; overflow: hidden; border-radius: 12px; background: #F1F2F4; }
+.order-line-photo img { width: 100%; height: 100%; object-fit: cover; }
+.checkout-lines.order-lines li .order-line-text { display: grid; flex: 1; min-width: 0; gap: 2px; font-weight: 400; white-space: normal; }
+.order-line-text small { color: var(--color-mikuna-gray); font-size: 14px; }
 .checkout-form { display: grid; gap: 14px; }
 .checkout-card {
   padding: 15px 14px; border: 1.5px solid color-mix(in srgb, var(--color-mikuna-indigo) 16%, transparent);

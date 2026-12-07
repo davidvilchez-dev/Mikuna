@@ -26,7 +26,11 @@ public record RestaurantOrderResponse(UUID id, String status, List<Line> lines,
         OrderResponse full = OrderResponse.of(order, paymentStatus, now);
         List<Line> lines = full.lines().stream().map(line -> new Line(line.productId(), line.name(),
                 images.get(line.productId()), line.unitPrice(), line.quantity(), line.lineTotal())).toList();
-        return new RestaurantOrderResponse(full.id(), full.status(), lines, full.delivery(), full.totals(),
+        // La referencia sirve para encontrar la casa: solo la reciben el cliente y quien reparte.
+        OrderResponse.Delivery delivery = full.delivery();
+        OrderResponse.Delivery place = new OrderResponse.Delivery(delivery.label(), delivery.street(),
+                delivery.district(), null, delivery.contactPhone());
+        return new RestaurantOrderResponse(full.id(), full.status(), lines, place, full.totals(),
                 new PaymentInfo(full.payment().method(), paymentStatus.name()), full.createdAt(),
                 full.options(), full.expiresAt(), full.secondsToExpire());
     }

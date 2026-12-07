@@ -259,7 +259,7 @@ export function OrdersPage() {
               </button>
               {openId === order.id && (
                 <div className="rs-detail">
-                  <div className="rs-detail-row"><AppIcon name="pin" /><span>{order.delivery.street}, {order.delivery.district}{order.delivery.reference ? ` · ${order.delivery.reference}` : ''}</span></div>
+                  <div className="rs-detail-row"><AppIcon name="pin" /><span>{order.delivery.street}, {order.delivery.district}</span></div>
                   {order.delivery.contactPhone && <div className="rs-detail-row"><AppIcon name="phone" /><span>{order.delivery.contactPhone}</span></div>}
                   {order.options.receiver && <div className="rs-detail-row"><AppIcon name="user" /><span>Recibe {order.options.receiver.name} ({order.options.receiver.phone})</span></div>}
                   {order.options.scheduledFor && <div className="rs-detail-row"><AppIcon name="clock" /><span>Programado para {new Date(order.options.scheduledFor).toLocaleString('es-PE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div>}
