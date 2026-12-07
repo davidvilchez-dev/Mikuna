@@ -5,7 +5,7 @@
 ### I. Monolito modular sencillo
 
 - La arquitectura ejecutable DEBE constar de un frontend React con TypeScript, una única
-  aplicación Java con Spring Boot y PostgreSQL, todos ejecutados localmente.
+  aplicación Java con Spring Boot y PostgreSQL, ejecutables localmente.
 - El backend DEBE organizarse por funcionalidades. Cada módulo DEBE incorporar `model`,
   `repository`, `service`, `controller` y `dto` solo según sus necesidades; `security` y `exception`
   DEBEN mantenerse como responsabilidades comunes cuando corresponda.
@@ -131,7 +131,7 @@ comprobando el estado persistido. No se requieren servicios distribuidos para es
 - Se DEBEN verificar compilación, funcionamiento local y reglas relevantes del incremento.
   Las comprobaciones aprobadas NO DEBEN repetirse sin cambios, fallos o dudas concretas que
   lo justifiquen. La integración continua DEBE ejecutar las pruebas y publicar la cobertura como
-  evidencia; el despliegue continuo queda aplazado.
+  evidencia; el despliegue continuo se permite según «Cloud y entrega».
 - Las pruebas de carga con k6 se PERMITEN en local desde la enmienda 6.0.0; sus resultados
   locales NO acreditan los RNF de producción.
 
@@ -212,14 +212,13 @@ esquema que dejaba `ddl-auto=update`; las bases previas se marcan en ella sin ej
 
 ### Registro explícito de aplazamientos
 
-- **Cloud y entrega:** NO DEBEN realizarse configuraciones ni despliegues sobre AWS u otros
-  proveedores, ni añadirse archivos o carpetas de infraestructura (decisión reiterada del usuario
-  del 2026-11-26). Las specs PUEDEN describir el destino previsto (AWS en capa gratuita) solo como
-  contexto de dimensionamiento. Quedan aplazados infraestructura como código,
-  balanceadores, escalamiento, réplicas, CDN, monitoreo cloud y despliegue continuo (el job de
-  despliegue del frontend permanece inactivo mientras no se configure su destino). La
-  integración continua (GitHub Actions que verifica frontend y backend en cada cambio) sí está
-  permitida.
+- **Cloud y entrega:** desde la enmienda 7.0.0 (decisión del usuario del 2026-12-07) se PERMITE
+  desplegar en AWS para la entrega final: S3 y CloudFront para el frontend, EC2 para el backend,
+  RDS, ElastiCache, Route 53, y despliegue continuo con GitHub Actions. Para demostrar
+  escalabilidad PUEDEN usarse de forma temporal un balanceador, una segunda instancia y una réplica
+  de lectura. Se DEBE cuidar el consumo de créditos y retirar los recursos al terminar. El usuario
+  crea los recursos en la consola; las credenciales y claves NO DEBEN incluirse en commits y NO se
+  añade infraestructura como código. El desarrollo y las pruebas locales siguen sin depender de AWS.
 - **Infraestructura adicional:** desde la enmienda 6.0.0 se permiten Redis y su contenedor local,
   siempre opcionales para ejecutar la aplicación. RabbitMQ, workers separados y demás
   infraestructura adicional siguen aplazados. El correo que se necesite NO DEBE exigirlos.
@@ -228,8 +227,8 @@ esquema que dejaba `ddl-auto=update`; las bases previas se marcan en ella sin ej
   (solo pruebas, desde el incremento 006) y Gemini (plan gratuito, desde el incremento 013) se
   preparan exclusivamente cuando sean necesarios para la funcionalidad actual.
 - **Verificaciones posteriores:** HTTPS del despliegue, validación de infraestructura y
-  evaluaciones de carga y disponibilidad en la nube quedan pendientes. NO DEBEN prepararse
-  certificados ni TLS local para anticiparlas.
+  evaluaciones de carga y disponibilidad en la nube quedan pendientes hasta que se ejecuten sobre
+  el despliegue. NO DEBEN prepararse certificados ni TLS local para anticiparlas.
 
 La arquitectura cloud de la propuesta queda como antecedente aplazado, sin obligación de
 prepararla durante esta etapa. Su abordaje posterior requiere una planificación explícita.
@@ -294,7 +293,7 @@ distinguirse de la validación futura. Esta tabla define aplicabilidad, no certi
 | RNF-09 | Un usuario nuevo completa el pedido desde búsqueda hasta confirmación en menos de 5 min y sin ayuda. | Evaluación cronometrada con cinco personas cuando exista el flujo; E2E con Playwright permitidas desde la 6.0.0. |
 | RNF-10 | Visualizar CPU, tiempo de respuesta y tasa de errores durante operación y carga. | Monitoreo cloud y evidencia del panel durante carga aplazados. |
 | RNF-11 | Al menos 90 % de líneas de lógica de negocio y reporte de ramas sin umbral obligatorio. | Pruebas y reporte locales y publicados en CI, sin extender el umbral a toda la presentación. |
-| RNF-12 | Cada cambio en la rama principal ejecuta pruebas y, si pasan, se despliega sin intervención manual. | CI activo en frontend y backend; el despliegue automático queda aplazado y no bloquea la aceptación local. |
+| RNF-12 | Cada cambio en la rama principal ejecuta pruebas y, si pasan, se despliega sin intervención manual. | CI activo en frontend y backend; despliegue automático permitido desde la 7.0.0, pendiente de verificar en AWS. |
 
 Los aproximadamente **10 000 usuarios** siguen siendo una referencia de diseño; **1 000 usuarios
 concurrentes** son el objetivo futuro de RNF-01. La evaluación de carga usa k6, p(95) < 2 000 ms y
@@ -363,6 +362,9 @@ efectivo al entregar; incremento 014) cuenta con la aprobación explícita del u
 La enmienda 6.0.0 (Redis local opcional, k6, Playwright E2E por agentes y cobertura en CI;
 prohibición reiterada de TLS local y de configuración de AWS; incremento 015) cuenta con la
 aprobación explícita del usuario del 2026-11-26.
+La enmienda 7.0.0 (despliegue en AWS y despliegue continuo para la entrega final; afecta a RNF-01,
+RNF-02, RNF-04, RNF-06 y RNF-12, que siguen sin acreditarse hasta verificarlos en el despliegue)
+cuenta con la aprobación explícita del usuario del 2026-12-07.
 Un conflicto nuevo sobre alcance o reglas de negocio DEBE consultarse cuando afecte al incremento.
 Las decisiones rutinarias se resuelven conforme al principio VII.
 
@@ -375,7 +377,7 @@ revisión, que se retirará antes del commit.
 La revisión de cada incremento DEBE comprobar los siete principios y la evidencia aplicable.
 Los incumplimientos del alcance implementado DEBEN resolverse antes de aceptarlo. Los servicios
 y RNF aplazados NO DEBEN declararse cumplidos ni bloquear la entrega local por su preparación.
-La infraestructura cloud futura se abordará después mediante una decisión explícita
-y la planificación correspondiente.
+La infraestructura cloud se limita a lo autorizado en «Cloud y entrega»; ampliarla exige una
+decisión explícita.
 
-**Version**: 6.0.0 | **Ratified**: 2026-11-12 | **Last Amended**: 2026-11-26
+**Version**: 7.0.0 | **Ratified**: 2026-11-12 | **Last Amended**: 2026-12-07

@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -70,7 +71,7 @@ jobs:
   deploy:
     needs: verify
     # Solo se despliega cuando el destino AWS está configurado (variable MIKUNA_SITE_BUCKET del repositorio).
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.MIKUNA_SITE_BUCKET != ''
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.MIKUNA_SITE_BUCKET != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: read

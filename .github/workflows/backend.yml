@@ -10,13 +10,16 @@ on:
     paths:
       - 'backend/**'
       - '.github/workflows/backend.yml'
+  # Permite lanzar a mano el primer despliegue o repetirlo sin cambiar código.
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
   group: mikuna-backend-${{ github.ref }}
-  cancel-in-progress: true
+  # En main no se cancela nada: un despliegue no debe quedar a medias.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
@@ -76,3 +79,85 @@ jobs:
             backend/target/site/jacoco/
           if-no-files-found: warn
           retention-days: 14
+      - name: Tested deployment artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mikuna-backend-${{ github.sha }}
+          path: backend/target/backend-0.0.1-SNAPSHOT.jar
+          if-no-files-found: error
+          retention-days: 14
+
+  deploy:
+    needs: verify
+    # Solo se despliega cuando el servidor está configurado (variable MIKUNA_BACKEND_INSTANCE_ID del repositorio).
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.MIKUNA_BACKEND_INSTANCE_ID != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      INSTANCE_ID: ${{ vars.MIKUNA_BACKEND_INSTANCE_ID }}
+      ARTIFACT_BUCKET: ${{ vars.MIKUNA_ARTIFACT_BUCKET }}
+      JAR_KEY: backend/${{ github.sha }}.jar
+    steps:
+      - name: Download the tested artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mikuna-backend-${{ github.sha }}
+          path: release
+          digest-mismatch: error
+      - name: Temporary AWS credentials
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Upload the jar
+        run: aws s3 cp release/backend-0.0.1-SNAPSHOT.jar "s3://$ARTIFACT_BUCKET/$JAR_KEY" --only-show-errors
+      - name: Install, restart and check on the server
+        # Se usa Systems Manager: no hace falta abrir el puerto SSH ni guardar llaves en GitHub.
+        # Si la versión nueva no responde, se vuelve a la anterior (los cambios de base de datos no se deshacen).
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > install.sh <<'SCRIPT'
+          set -eu
+          cd /opt/mikuna
+          aws s3 cp "s3://$ARTIFACT_BUCKET/$JAR_KEY" app.jar.new --only-show-errors
+          if [ -f app.jar ]; then cp app.jar app.jar.previous; fi
+          mv app.jar.new app.jar
+          chown mikuna:mikuna app.jar
+          systemctl restart mikuna
+          port="$(sed -n 's/^SERVER_PORT=//p' mikuna.env)"
+          attempt=0
+          while [ "$attempt" -lt 36 ]; do
+            if curl -fsS "http://localhost:${port:-8080}/actuator/health/readiness" > /dev/null 2>&1; then
+              echo "Backend en servicio."
+              exit 0
+            fi
+            attempt=$((attempt + 1))
+            sleep 5
+          done
+          echo "La versión nueva no respondió en 3 minutos." >&2
+          if [ -f app.jar.previous ]; then
+            cp app.jar.previous app.jar
+            systemctl restart mikuna
+            echo "Se restauró la versión anterior." >&2
+          fi
+          exit 1
+          SCRIPT
+          jq -n --rawfile script install.sh --arg bucket "$ARTIFACT_BUCKET" --arg key "$JAR_KEY" \
+            '{commands: [("export ARTIFACT_BUCKET=" + ($bucket|@sh) + " JAR_KEY=" + ($key|@sh)), $script]}' > parameters.json
+          command_id="$(aws ssm send-command --instance-ids "$INSTANCE_ID" --document-name AWS-RunShellScript \
+            --parameters file://parameters.json --query 'Command.CommandId' --output text)"
+          status=Pending
+          for _ in $(seq 1 72); do
+            sleep 5
+            status="$(aws ssm get-command-invocation --command-id "$command_id" --instance-id "$INSTANCE_ID" \
+              --query Status --output text 2>/dev/null || echo Pending)"
+            case "$status" in Pending|InProgress|Delayed) ;; *) break ;; esac
+          done
+          aws ssm get-command-invocation --command-id "$command_id" --instance-id "$INSTANCE_ID" \
+            --query '[StandardOutputContent, StandardErrorContent]' --output text
+          test "$status" = Success
