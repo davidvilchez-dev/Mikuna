@@ -58,7 +58,7 @@ class AddressIntegrationTest extends IntegrationTestSupport {
     @Test
     void guardaYDevuelveElPuntoMarcadoEnElMapa() throws Exception {
         String body = """
-                {"label":"Casa","street":"Psje. Tarapaca","district":"Ayacucho","reference":"","contactPhone":"",
+                {"label":"Casa","street":"Psje. Tarapaca","district":"Ayacucho","reference":"","contactPhone":"987654321",
                  "latitude":-13.158812,"longitude":-74.223310}""";
         create(token, body).andExpect(status().isCreated())
                 .andExpect(jsonPath("$.latitude").value(-13.158812))
@@ -71,14 +71,23 @@ class AddressIntegrationTest extends IntegrationTestSupport {
     @Test
     void aceptaCoordenadasNulasYRechazaUnPuntoIncompletoOFueraDeRango() throws Exception {
         create(token, """
-                {"street":"Jr. Lima 123","district":"Ayacucho","latitude":null,"longitude":null}""")
+                {"street":"Jr. Lima 123","district":"Ayacucho","contactPhone":"987654321","latitude":null,"longitude":null}""")
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.latitude").doesNotExist());
         create(token, """
-                {"street":"Jr. Lima 123","district":"Ayacucho","latitude":-13.15}""")
+                {"street":"Jr. Lima 123","district":"Ayacucho","contactPhone":"987654321","latitude":-13.15}""")
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors.locationComplete").exists());
         create(token, """
-                {"street":"Jr. Lima 123","district":"Ayacucho","latitude":123,"longitude":-74.2}""")
+                {"street":"Jr. Lima 123","district":"Ayacucho","contactPhone":"987654321","latitude":123,"longitude":-74.2}""")
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors.latitude").exists());
+    }
+
+    @Test
+    void elTelefonoEsObligatorio() throws Exception {
+        for (String phone : new String[] {"", ",\"contactPhone\":\"\""}) {
+            create(token, "{\"street\":\"Jr. Lima 123\",\"district\":\"Ayacucho\"" + phone + "}")
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors.contactPhone").exists());
+        }
+        assertThat(jdbc.queryForObject("select count(*) from direcciones", Integer.class)).isZero();
     }
 
     @Test

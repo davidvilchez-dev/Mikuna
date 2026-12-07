@@ -1,5 +1,6 @@
 package com.mikuna.backend.delivery.service;
 
+import com.mikuna.backend.common.exception.DeliveryPinException;
 import com.mikuna.backend.common.exception.OrderNotFoundException;
 import com.mikuna.backend.delivery.dto.AvailableDeliveryResponse;
 import com.mikuna.backend.delivery.dto.CourierDeliveryResponse;
@@ -107,10 +108,14 @@ public class CourierDeliveryService {
     }
 
     /** PICKED_UP a DELIVERED; el repartidor queda libre y se intenta asignarle la siguiente pendiente (FR-007). */
-    @Transactional
-    public CourierDeliveryResponse complete(UUID courierId, UUID orderId) {
+    @Transactional(noRollbackFor = DeliveryPinException.class) // el intento fallido debe quedar guardado
+    public CourierDeliveryResponse complete(UUID courierId, UUID orderId, String pin) {
         Order order = orders.findByIdForUpdate(orderId).orElseThrow(OrderNotFoundException::new);
         Delivery delivery = ownDelivery(courierId, orderId);
+        // En cualquier otro estado la transición se rechaza abajo sin mirar el código.
+        if (order.getStatus() == OrderStatus.PICKED_UP) {
+            order.verifyDeliveryPin(pin, Instant.now(clock));
+        }
         orderStatus.changeStatus(order, OrderStatus.DELIVERED, courierId, ActorRole.COURIER, null);
         // Spec 014: el efectivo se cobra en la entrega (orden de bloqueo pedido → pago → repartidor).
         paymentService.collectCash(orderId);

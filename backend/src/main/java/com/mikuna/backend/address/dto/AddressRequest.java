@@ -24,6 +24,7 @@ public record AddressRequest(
         @Size(max = 200, message = "La referencia admite hasta 200 caracteres")
         String reference,
 
+        @NotBlank(message = "El teléfono es obligatorio")
         @Pattern(regexp = "^$|^[0-9 +()-]{7,20}$", message = "El teléfono debe tener de 7 a 15 dígitos")
         String contactPhone,
 

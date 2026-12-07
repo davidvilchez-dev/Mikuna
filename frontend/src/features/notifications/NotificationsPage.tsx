@@ -4,7 +4,7 @@ import { ApiError, errorMessage, fetchMe, type Role } from '../auth/auth-api'
 import { AuthLayout } from '../auth/AuthLayout'
 import { useSession } from '../auth/RequireSession'
 import { listNotices, markAllNoticesRead, markNoticeRead, type Notice } from './notifications-api'
-import { formatNoticeTime, noticeTarget } from './notifications-logic'
+import { formatNoticeTime, noticeCode, noticeStatus, noticeTarget, noticeText } from './notifications-logic'
 import '../restaurant/restaurant.css'
 import './notifications.css'
 
@@ -14,7 +14,7 @@ type ViewState =
   | { kind: 'forbidden' }
   | { kind: 'error'; message: string }
 
-/** Avisos propios (RF-29): del más reciente al más antiguo, con los no leídos destacados. */
+/** Avisos propios (RF-29): una fila por pedido con su última novedad; tocarla la marca como leída y abre el pedido. */
 export function NotificationsPage() {
   const navigate = useNavigate()
   const session = useSession()
@@ -87,31 +87,36 @@ export function NotificationsPage() {
   }
 
   return (
-    <AuthLayout wide title="Mis avisos" description="Cambios de tus pedidos y entregas, del más reciente al más antiguo.">
+    <AuthLayout wide title="Mis avisos" description="Lo último de cada pedido.">
       {view.kind === 'loading' && <p className="auth-description" role="status">Cargando…</p>}
       {view.kind === 'error' && <p className="auth-alert" role="alert">{view.message}</p>}
       {view.kind === 'ready' && (
         <>
-          <div className="notice-actions notices-bar">
+          <div className="notices-bar">
             <label className="notices-filter">
               <input type="checkbox" checked={unreadOnly} onChange={(e) => { setView({ kind: 'loading' }); setUnreadOnly(e.target.checked) }} />
               Solo no leídos
             </label>
-            <button type="button" className="auth-submit auth-submit-secondary" disabled={busy} onClick={() => void markAll()}>
-              Marcar todos como leídos
+            <button type="button" className="notices-mark-all" disabled={busy} onClick={() => void markAll()}>
+              Marcar todo como leído
             </button>
           </div>
           {view.items.length === 0 && <p className="auth-description" role="status">{unreadOnly ? 'No tienes avisos sin leer.' : 'Aún no tienes avisos.'}</p>}
           <ul className="notices-list">
             {view.items.map((notice) => (
-              <li key={notice.id} className={notice.read ? 'notice' : 'notice notice-unread'}>
-                <span>{notice.read ? '' : 'Nuevo · '}{notice.message}</span>
-                <span className="notice-time">{formatNoticeTime(notice.createdAt)}</span>
-                <div className="notice-actions">
-                  <button type="button" className="auth-submit auth-submit-secondary" onClick={() => void open(notice)}>
-                    {notice.read ? 'Ver pedido' : 'Marcar como leído y ver pedido'}
-                  </button>
-                </div>
+              <li key={notice.id}>
+                <button type="button" className={notice.read ? 'notice' : 'notice notice-unread'} onClick={() => void open(notice)}>
+                  <span className="notice-dot" aria-hidden="true" />
+                  <span className="notice-body">
+                    <span className="notice-title">
+                      {!notice.read && <span className="notice-sr">Sin leer: </span>}
+                      Pedido {noticeCode(notice.orderId)} · {noticeStatus(notice.type)}
+                    </span>
+                    <span className="notice-text">{noticeText(notice.message, notice.orderId)}</span>
+                  </span>
+                  <span className="notice-time">{formatNoticeTime(notice.createdAt)}</span>
+                  <span className="notice-chevron" aria-hidden="true">›</span>
+                </button>
               </li>
             ))}
           </ul>

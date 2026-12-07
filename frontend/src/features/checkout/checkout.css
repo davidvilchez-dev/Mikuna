@@ -69,3 +69,7 @@
 .order-banner a { color: inherit; text-decoration: underline; }
 .order-banner-done { border-color: #BFE3CC; background: #EAF6EE; }
 .order-banner-cancelled { display: grid; gap: 4px; }
+
+/* Código de entrega que el cliente dicta al repartidor. */
+.order-pin { display: grid; justify-items: center; gap: 4px; text-align: center; border: 1px solid var(--color-mikuna-orange); background: #FFF8F3; }
+.order-pin strong { font-size: 34px; letter-spacing: 10px; padding-left: 10px; }

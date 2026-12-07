@@ -25,7 +25,9 @@ export function validateAddress(input: AddressInput): AddressErrors {
   if (length(input.reference) > 200) errors.reference = 'La referencia admite hasta 200 caracteres'
 
   const phone = input.contactPhone.trim()
-  if (phone) {
+  if (!phone) {
+    errors.contactPhone = 'El teléfono es obligatorio'
+  } else {
     const digits = phone.replace(/\D/g, '').length
     if (!PHONE_CHARS.test(phone) || digits < 7 || digits > 15) errors.contactPhone = 'El teléfono debe tener de 7 a 15 dígitos'
   }

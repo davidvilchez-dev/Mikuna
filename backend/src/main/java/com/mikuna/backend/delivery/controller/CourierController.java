@@ -1,6 +1,7 @@
 package com.mikuna.backend.delivery.controller;
 
 import com.mikuna.backend.common.security.AccountPrincipal;
+import com.mikuna.backend.delivery.dto.CompleteDeliveryRequest;
 import com.mikuna.backend.delivery.dto.AssignmentModeRequest;
 import com.mikuna.backend.delivery.dto.AvailabilityRequest;
 import com.mikuna.backend.delivery.dto.AvailabilityResponse;
@@ -93,8 +94,8 @@ public class CourierController {
 
     @PostMapping("/deliveries/{orderId}/complete")
     public CourierDeliveryResponse complete(@AuthenticationPrincipal AccountPrincipal principal,
-            @PathVariable UUID orderId) {
-        return deliveries.complete(principal.id(), orderId);
+            @PathVariable UUID orderId, @Valid @RequestBody(required = false) CompleteDeliveryRequest request) {
+        return deliveries.complete(principal.id(), orderId, request == null ? null : request.pin());
     }
 
     @PostMapping("/deliveries/{orderId}/reject")

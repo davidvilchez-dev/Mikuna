@@ -16,6 +16,7 @@ const valid: RestaurantInput = {
   address: 'Jr. Lima 123',
   zone: 'Ayacucho',
   phone: '+51 966 123 456',
+  ruc: '20000000001',
 }
 
 describe('validateRestaurantInput', () => {
@@ -117,5 +118,18 @@ describe('validateRejectReason', () => {
     expect(validateRejectReason('Faltan datos')).toBeUndefined()
     expect(validateRejectReason('x'.repeat(300))).toBeUndefined()
     expect(validateRejectReason('x'.repeat(301))).toBeDefined()
+  })
+})
+
+describe('RUC', () => {
+  it('exige formato y dígito verificador', () => {
+    for (const ruc of ['', '123', '20000000002', '30000000001']) {
+      expect(validateRestaurantInput({ ...valid, ruc }).ruc).toBeDefined()
+    }
+    expect(validateRestaurantInput({ ...valid, ruc: '10000000006' }).ruc).toBeUndefined()
+  })
+
+  it('puede faltar en un restaurante registrado antes de pedirlo', () => {
+    expect(validateRestaurantInput({ ...valid, ruc: '' }, true)).toEqual({})
   })
 })

@@ -20,10 +20,12 @@ public record RestaurantRequest(
         @NotBlank(message = "El teléfono es obligatorio")
         @Pattern(regexp = "^\\+?[0-9 ]{7,15}$", message = "Ingresa un teléfono válido (7 a 15 dígitos)") String phone,
         @DecimalMin(value = "-90", message = "La latitud no es válida") @DecimalMax(value = "90", message = "La latitud no es válida") Double latitude,
-        @DecimalMin(value = "-180", message = "La longitud no es válida") @DecimalMax(value = "180", message = "La longitud no es válida") Double longitude) {
+        @DecimalMin(value = "-180", message = "La longitud no es válida") @DecimalMax(value = "180", message = "La longitud no es válida") Double longitude,
+        String ruc) {
 
     /** Sin ubicación en el mapa (se puede marcar después). */
-    public RestaurantRequest(String name, String category, String description, String address, String zone, String phone) {
-        this(name, category, description, address, zone, phone, null, null);
+    public RestaurantRequest(String name, String category, String description, String address, String zone, String phone,
+            String ruc) {
+        this(name, category, description, address, zone, phone, null, null, ruc);
     }
 }

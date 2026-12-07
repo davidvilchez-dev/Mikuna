@@ -167,3 +167,11 @@
 .cr-offer-side small { color: var(--color-mikuna-gray); font-size: 12px; }
 .cr-offer-side > strong { font-size: 22px; line-height: 1.1; }
 @media (max-width: 560px) { .cr-mode-options { grid-template-columns: 1fr; } .cr-offer-side { justify-items: stretch; width: 100%; } }
+
+/* Código que dicta el cliente para cerrar la entrega. */
+.cr-pin { display: grid; gap: 6px; width: 100%; font-weight: 600; }
+.cr-pin input {
+  width: 100%; max-width: 220px; padding: 10px 14px; border: 1px solid var(--app-border); border-radius: 12px;
+  font: inherit; font-size: 24px; letter-spacing: 8px; text-align: center;
+}
+.cr-pin input:focus-visible { outline: 2px solid var(--color-mikuna-orange); outline-offset: 1px; }

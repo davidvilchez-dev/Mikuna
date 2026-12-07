@@ -24,6 +24,8 @@ import java.util.UUID;
                 columnNames = {"source_key", "recipient_id"}),
         indexes = {
                 @Index(name = "ix_avisos_destinatario_fecha", columnList = "recipient_id, created_at DESC, seq DESC"),
+                @Index(name = "ix_avisos_destinatario_pedido",
+                        columnList = "recipient_id, order_id, created_at, seq"),
                 @Index(name = "ix_avisos_destinatario_leido", columnList = "recipient_id, read_at")})
 public class Notification {
 

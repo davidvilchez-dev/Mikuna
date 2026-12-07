@@ -113,7 +113,7 @@ class CourierServicesTest {
         CourierAvailability row = new CourierAvailability(courier, NOW.minusSeconds(3600));
         when(availability.findByIdForUpdate(courier)).thenReturn(Optional.of(row));
 
-        deliveryService.complete(courier, order.getId());
+        deliveryService.complete(courier, order.getId(), order.getDeliveryPin());
 
         verify(orderStatus).changeStatus(order, OrderStatus.DELIVERED, courier, ActorRole.COURIER, null);
         assertThat(row.getFreeSince()).isEqualTo(NOW);
@@ -124,7 +124,7 @@ class CourierServicesTest {
     void entregarSinFilaDeDisponibilidadTambienDespacha() {
         when(availability.findByIdForUpdate(courier)).thenReturn(Optional.empty());
 
-        deliveryService.complete(courier, order.getId());
+        deliveryService.complete(courier, order.getId(), order.getDeliveryPin());
 
         verify(dispatcher).courierBecameFree(courier);
     }
@@ -159,7 +159,7 @@ class CourierServicesTest {
         UUID other = UUID.randomUUID();
 
         for (Runnable action : List.<Runnable>of(() -> deliveryService.pickup(other, order.getId()),
-                () -> deliveryService.complete(other, order.getId()),
+                () -> deliveryService.complete(other, order.getId(), order.getDeliveryPin()),
                 () -> deliveryService.reject(other, order.getId(), null),
                 () -> deliveryService.pickup(courier, UUID.randomUUID()))) {
             assertThatThrownBy(action::run).isInstanceOf(OrderNotFoundException.class);

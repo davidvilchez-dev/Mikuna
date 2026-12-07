@@ -61,7 +61,7 @@ participante recibe los avisos que le corresponden, queda registrado cada uno y 
 **Acceptance Scenarios**:
 
 1. **Given** un cambio relevante del pedido o la entrega (nuevo pedido, aceptado, rechazado, cancelado,
-   en preparación, listo para recoger, asignado, recogido, entregado), **When** ocurre, **Then** se registra
+   asignado, recogido, entregado), **When** ocurre, **Then** se registra
    un aviso para cada participante al que corresponda: cliente, restaurante y/o repartidor.
 2. **Given** un usuario con avisos, **When** los consulta, **Then** ve solo los suyos, del más reciente al
    más antiguo, con su mensaje, fecha y hora, y distingue los no leídos de los leídos.
@@ -163,8 +163,9 @@ posición moverse sin recargar; otro cliente no la ve.
 - **FR-010** (RF-29): El sistema MUST registrar un aviso por cada cambio relevante del pedido o la entrega y
   dirigirlo a los participantes que correspondan (cliente, restaurante, repartidor), según la regla fija
   definida en Assumptions, incluido el aviso de cancelación al repartidor asignado.
-- **FR-011**: El sistema MUST permitir a cada usuario consultar sus avisos, ordenados del más reciente al más
-  antiguo, distinguir los no leídos, ver cuántos tiene sin leer y marcarlos como leídos.
+- **FR-011**: El sistema MUST permitir a cada usuario consultar sus avisos agrupados por pedido (una fila con
+  la última novedad), del más reciente al más antiguo, distinguir los pedidos con novedades sin leer, ver
+  cuántos son y marcarlos como leídos.
 - **FR-012**: El sistema MUST impedir el acceso o la modificación de avisos ajenos.
 - **FR-013**: El sistema MUST completar el cambio de estado aunque el registro o el envío del aviso falle, y
   MUST NOT revertir ni bloquear la operación que lo originó. El sistema MUST reintentar automáticamente un
@@ -205,10 +206,10 @@ posición moverse sin recargar; otro cliente no la ve.
 
 - Los avisos se muestran dentro de la plataforma (bandeja de avisos); no se envían por correo, SMS ni push
   nativo.
-- Regla de destinatarios: el cliente recibe aceptado, rechazado, cancelado, en preparación, listo para
-  recoger, asignado, recogido y entregado; el restaurante recibe nuevo pedido, cancelación por el cliente,
-  asignado, recogido y entregado; el repartidor recibe la asignación de una entrega y la cancelación de un
-  pedido asignado. Quien realiza la acción no recibe aviso de ella.
+- Regla de destinatarios (solo cambios importantes): el cliente recibe aceptado, rechazado, cancelado, en
+  camino y entregado; el restaurante recibe nuevo pedido y cancelación; el repartidor recibe la asignación de
+  una entrega y la cancelación de un pedido asignado. Quien realiza la acción no recibe aviso de ella. "En
+  preparación" y "listo para recoger" se consultan en el seguimiento del pedido.
 - "En curso" significa entrega Asignada o Recogida; el cliente solo ve la ubicación en Recogido (en camino).
 - Frecuencia de envío del repartidor del orden de unos pocos segundos a medio minuto; la ubicación proviene
   del dispositivo con consentimiento del repartidor.

@@ -46,13 +46,13 @@ public class TrackingService {
                 CourierLocationLookup.Position p = position.get();
                 return new TrackingResponse(orderId, status.name(), stages,
                         new TrackingResponse.CourierLocation(p.latitude(), p.longitude(), p.recordedAt()), null,
-                        destination(order));
+                        destination(order), order.getDeliveryPin());
             }
             return new TrackingResponse(orderId, status.name(), stages, null, TrackingResponse.NO_LOCATION_YET,
-                    destination(order));
+                    destination(order), order.getDeliveryPin());
         }
         String reason = isFinished(status) ? TrackingResponse.FINISHED : TrackingResponse.NOT_PICKED_UP;
-        return new TrackingResponse(orderId, status.name(), stages, null, reason, destination(order));
+        return new TrackingResponse(orderId, status.name(), stages, null, reason, destination(order), null);
     }
 
     private static TrackingResponse.Point destination(Order order) {

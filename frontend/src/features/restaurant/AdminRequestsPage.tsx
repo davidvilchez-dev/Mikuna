@@ -10,7 +10,7 @@ import {
   type AdminRestaurant,
   type RestaurantStatus,
 } from './restaurant-api'
-import { REJECT_REASON_MAX, validateRejectReason } from './restaurant-validation'
+import { SUNAT_RUC_URL, REJECT_REASON_MAX, validateRejectReason } from './restaurant-validation'
 import { AdminLayout } from '../admin/AdminLayout'
 import { Badge, EmptyState, ErrorState, LoadingBlock } from '../admin/admin-ui'
 
@@ -136,6 +136,7 @@ export function AdminRequestsPage() {
                 <div><dt>Dirección</dt><dd>{item.address}</dd></div>
                 <div><dt>Teléfono</dt><dd>{item.phone}</dd></div>
                 <div><dt>Titular</dt><dd>{item.ownerName} ({item.ownerEmail})</dd></div>
+                <div><dt>RUC</dt><dd>{item.ruc ? <>{item.ruc} · <a href={SUNAT_RUC_URL} target="_blank" rel="noopener noreferrer">Verificar en SUNAT</a></> : 'Sin registrar'}</dd></div>
                 <div><dt>Enviada</dt><dd>{dateFormat.format(new Date(item.submittedAt))}</dd></div>
                 {item.description && <div><dt>Descripción</dt><dd>{item.description}</dd></div>}
                 {item.status === 'APPROVED' && (

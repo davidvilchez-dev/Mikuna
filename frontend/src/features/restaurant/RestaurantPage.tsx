@@ -43,7 +43,7 @@ const statusLabels: Record<RestaurantStatus, string> = {
   REJECTED: 'Rechazado',
 }
 
-const emptyInput: RestaurantInput = { name: '', category: '', description: '', address: '', zone: '', phone: '' }
+const emptyInput: RestaurantInput = { name: '', category: '', description: '', address: '', zone: '', phone: '', ruc: '' }
 
 type ViewState =
   | { kind: 'loading' }
@@ -60,6 +60,7 @@ function toInput(restaurant: Restaurant): RestaurantInput {
     address: restaurant.address,
     zone: restaurant.zone,
     phone: restaurant.phone,
+    ruc: restaurant.ruc ?? '',
     latitude: restaurant.latitude ?? null,
     longitude: restaurant.longitude ?? null,
   }
@@ -68,11 +69,15 @@ function toInput(restaurant: Restaurant): RestaurantInput {
 interface RestaurantFormProps {
   initial: RestaurantInput
   submitLabel: string
+  /** Restaurante anterior al RUC: puede guardar sus datos sin indicarlo. */
+  rucOptional?: boolean
+  /** Aprobado con RUC: ya no se cambia. */
+  rucLocked?: boolean
   /** Debe lanzar ApiError si la API rechaza; el formulario muestra los errores por campo. */
   onSubmit: (input: RestaurantInput) => Promise<void>
 }
 
-function RestaurantForm({ initial, submitLabel, onSubmit }: RestaurantFormProps) {
+function RestaurantForm({ initial, submitLabel, rucOptional, rucLocked, onSubmit }: RestaurantFormProps) {
   const [values, setValues] = useState(initial)
   const [errors, setErrors] = useState<RestaurantErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
@@ -80,7 +85,7 @@ function RestaurantForm({ initial, submitLabel, onSubmit }: RestaurantFormProps)
 
   const [mapOpen, setMapOpen] = useState(false)
 
-  const set = (field: 'name' | 'category' | 'description' | 'address' | 'zone' | 'phone') => (value: string) =>
+  const set = (field: 'name' | 'category' | 'description' | 'address' | 'zone' | 'phone' | 'ruc') => (value: string) =>
     setValues((current) => ({ ...current, [field]: value }))
   const located = values.latitude != null && values.longitude != null
 
@@ -88,7 +93,7 @@ function RestaurantForm({ initial, submitLabel, onSubmit }: RestaurantFormProps)
     event.preventDefault()
     if (submitting) return
     setFormError(null)
-    const localErrors = validateRestaurantInput(values)
+    const localErrors = validateRestaurantInput(values, rucOptional)
     setErrors(localErrors)
     if (Object.keys(localErrors).length > 0) return
 
@@ -126,6 +131,7 @@ function RestaurantForm({ initial, submitLabel, onSubmit }: RestaurantFormProps)
   return (
     <form className="auth-form" onSubmit={handleSubmit} noValidate>
       <FormField id="name" label="Nombre comercial" value={values.name} onChange={(e) => set('name')(e.target.value)} error={errors.name} />
+      <FormField id="ruc" label={rucOptional ? 'RUC (opcional)' : 'RUC'} inputMode="numeric" maxLength={11} readOnly={rucLocked} value={values.ruc ?? ''} onChange={(e) => set('ruc')(e.target.value.replace(/\D/g, ''))} error={errors.ruc} />
       <FormField id="category" label="Categoría o tipo de cocina" value={values.category} onChange={(e) => set('category')(e.target.value)} error={errors.category} />
       <div className="restaurant-field-textarea">
         <label htmlFor="description">Descripción breve (opcional)</label>
@@ -385,6 +391,7 @@ export function RestaurantPage() {
         <section className="rs-card" aria-labelledby="data-title">
           <h2 id="data-title">Datos del negocio</h2>
           <dl className="rs-data">
+            <div><dt>RUC</dt><dd>{restaurant.ruc ?? 'Sin registrar'}</dd></div>
             <div><dt>Dirección</dt><dd>{restaurant.address}</dd></div>
             <div><dt>Distrito o zona</dt><dd>{restaurant.zone}</dd></div>
             <div><dt>Teléfono</dt><dd>{restaurant.phone}</dd></div>
@@ -398,6 +405,8 @@ export function RestaurantPage() {
             <Modal title="Datos del negocio" onClose={() => setEditing(false)}>
               <RestaurantForm
                 initial={toInput(restaurant)}
+                rucOptional={!restaurant.ruc}
+                rucLocked={isApproved && Boolean(restaurant.ruc)}
                 submitLabel={restaurant.status === 'REJECTED' ? 'Guardar y reenviar solicitud' : 'Guardar cambios'}
                 onSubmit={async (input) => {
                   const saved = await updateMyRestaurant(token, input)
@@ -445,7 +454,7 @@ export function NewBranchPage() {
       <section className="rs-card">
         <RestaurantForm
           key={base?.id ?? 'nueva'}
-          initial={{ ...emptyInput, category: base?.category ?? '', phone: base?.phone ?? '', description: base?.description ?? '' }}
+          initial={{ ...emptyInput, category: base?.category ?? '', phone: base?.phone ?? '', ruc: base?.ruc ?? '', description: base?.description ?? '' }}
           submitLabel="Enviar sucursal"
           onSubmit={async (input) => {
             const created = await addBranch(token, input)

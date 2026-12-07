@@ -86,14 +86,6 @@ public class NotificationRecipients {
                     "El restaurante aceptó tu " + ref);
             case REJECTED -> add(drafts, p.customerId(), NotificationType.REJECTED,
                     "El restaurante rechazó tu " + ref);
-            case PREPARING -> add(drafts, p.customerId(), NotificationType.PREPARING,
-                    "Tu " + ref + " está en preparación");
-            case READY -> {
-                // El retroceso por rechazo del repartidor solo reasigna la entrega: no avisa a nadie.
-                if (event.from() != OrderStatus.ASSIGNED) {
-                    add(drafts, p.customerId(), NotificationType.READY, "Tu " + ref + " está listo para recoger");
-                }
-            }
             case CANCELLED -> {
                 if (EXPIRED_REASON.equals(event.reason())) {
                     // Vencimiento sin respuesta del restaurante (spec 012): el responsable es el sistema.
@@ -116,22 +108,11 @@ public class NotificationRecipients {
                 add(drafts, p.restaurantOwnerId(), NotificationType.CANCELLED, "Se canceló el " + ref);
                 add(drafts, p.courierId(), NotificationType.CANCELLED, "Se canceló el " + ref + " asignado");
             }
-            case ASSIGNED -> {
-                add(drafts, p.customerId(), NotificationType.ASSIGNED, "Un repartidor tomó tu " + ref);
-                add(drafts, p.restaurantOwnerId(), NotificationType.ASSIGNED,
-                        "Un repartidor fue asignado al " + ref);
-                add(drafts, p.courierId(), NotificationType.ASSIGNED, "Se te asignó el " + ref);
-            }
-            case PICKED_UP -> {
-                add(drafts, p.customerId(), NotificationType.PICKED_UP, "Tu " + ref + " va en camino");
-                add(drafts, p.restaurantOwnerId(), NotificationType.PICKED_UP,
-                        "El repartidor recogió el " + ref);
-            }
-            case DELIVERED -> {
-                add(drafts, p.customerId(), NotificationType.DELIVERED, "Tu " + ref + " fue entregado");
-                add(drafts, p.restaurantOwnerId(), NotificationType.DELIVERED, "Se entregó el " + ref);
-            }
+            case ASSIGNED -> add(drafts, p.courierId(), NotificationType.ASSIGNED, "Se te asignó el " + ref);
+            case PICKED_UP -> add(drafts, p.customerId(), NotificationType.PICKED_UP, "Tu " + ref + " va en camino");
+            case DELIVERED -> add(drafts, p.customerId(), NotificationType.DELIVERED, "Tu " + ref + " fue entregado");
             default -> {
+                // Los pasos intermedios (en preparación, listo) se siguen en la pantalla del pedido y no avisan.
                 // PENDING no es un cambio: el pedido nuevo se avisa con OrderPlacedEvent.
             }
         }

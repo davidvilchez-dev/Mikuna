@@ -16,6 +16,8 @@ export interface RestaurantInput {
   address: string
   zone: string
   phone: string
+  /** Nulo solo en restaurantes registrados antes de pedirlo. */
+  ruc?: string | null
   /** Ubicación del local en el mapa; opcional. */
   latitude?: number | null
   longitude?: number | null

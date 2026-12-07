@@ -138,6 +138,36 @@ class CourierDeliveryIntegrationTest extends DeliveryTestSupport {
     }
 
     @Test
+    void entregarExigeElCodigoQueSoloVeElCliente() throws Exception {
+        setAvailable(tokenA, true);
+        UUID id = readyOrder("c-pin");
+        String pin = pinOf(id);
+        String wrong = "{\"pin\":\"" + (pin.equals("0000") ? "0001" : "0000") + "\"}";
+        tracking(token, id).andExpect(jsonPath("$.deliveryPin").doesNotExist());
+        courierAct(tokenA, id, "pickup").andExpect(status().isOk())
+                .andExpect(jsonPath("$.deliveryPin").doesNotExist());
+        tracking(token, id).andExpect(jsonPath("$.deliveryPin").value(pin));
+
+        courierAct(tokenA, id, "complete", "{}").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DELIVERY_PIN_INVALID"));
+        courierAct(tokenA, id, "complete", "{\"pin\":\"12a\"}").andExpect(status().isBadRequest());
+        for (int attempt = 1; attempt < 5; attempt++) {
+            courierAct(tokenA, id, "complete", wrong).andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("DELIVERY_PIN_INVALID"));
+        }
+        courierAct(tokenA, id, "complete", wrong).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DELIVERY_PIN_LOCKED"));
+        courierAct(tokenA, id, "complete").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DELIVERY_PIN_LOCKED"));
+        assertThat(orderStatus(id)).isEqualTo("PICKED_UP");
+
+        jdbc.update("update pedidos set pin_locked_until = null where id = ?", id);
+        courierAct(tokenA, id, "complete").andExpect(status().isOk());
+        assertThat(orderStatus(id)).isEqualTo("DELIVERED");
+        tracking(token, id).andExpect(jsonPath("$.deliveryPin").doesNotExist());
+    }
+
+    @Test
     void elClienteNoCancelaUnPedidoAsignadoRecogidoOEntregadoYNoHayReembolso() throws Exception {
         setAvailable(tokenA, true);
         UUID id = readyOrder("c-7");

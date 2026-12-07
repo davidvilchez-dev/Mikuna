@@ -5,6 +5,13 @@ export type CourierAction = 'pickup' | 'complete' | 'reject'
 
 export const DELIVERY_REASON_MAX = 200
 
+export const DELIVERY_PIN_LENGTH = 4
+
+/** Deja solo los dígitos que caben en el código de entrega. */
+export function cleanPin(value: string): string {
+  return value.replace(/\D/g, '').slice(0, DELIVERY_PIN_LENGTH)
+}
+
 /** Intervalo de actualización de las pantallas de reparto: los avisos son de la spec 009. */
 export const DELIVERY_POLL_MS = 10_000
 
@@ -27,7 +34,7 @@ export function courierActions(status: OrderStatus): CourierActionOption[] {
 
 export const courierStatusHints: Partial<Record<OrderStatus, string>> = {
   ASSIGNED: 'Ve al restaurante y pide el pedido con su código.',
-  PICKED_UP: 'Lleva el pedido a la dirección del cliente.',
+  PICKED_UP: 'Lleva el pedido a la dirección del cliente y pídele su código de entrega.',
 }
 
 export function courierStatusLabel(status: OrderStatus): string {

@@ -49,11 +49,11 @@ Decisiones para el incremento 009; sin comparativas generales (constitución VII
 | Cambio | Cliente | Restaurante | Repartidor |
 | --- | --- | --- | --- |
 | Pedido creado | — | ✅ | — |
-| Aceptado / En preparación / Listo / Rechazado | ✅ | — | — |
-| Cancelado | ✅ si no lo originó | ✅ | ✅ si hay repartidor asignado |
-| Asignado | ✅ | ✅ | ✅ |
-| Recogido / Entregado | ✅ | ✅ | — |
-| Asignado → Listo (rechazo del repartidor) | — | — | — |
+| Aceptado / rechazado | ✅ | — | — |
+| En preparación / listo para recoger | — | — | — |
+| Asignado | — | — | ✅ |
+| Recogido (en camino) / entregado | ✅ | — | — |
+| Cancelado | ✅ | ✅ | ✅ (si tenía el pedido) |
 
 Quien origina la acción no recibe su propio aviso (por su rol y `actorId`). El rechazo de una asignación no
 genera aviso: el pedido solo se reasigna y el siguiente «Asignado» sí lo hace.

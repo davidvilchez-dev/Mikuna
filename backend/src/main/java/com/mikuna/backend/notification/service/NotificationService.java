@@ -26,26 +26,28 @@ public class NotificationService {
         this.clock = clock;
     }
 
-    /** Avisos propios, del más reciente al más antiguo; {@code size} se limita a {@link #MAX_SIZE}. */
+    /** Último aviso propio de cada pedido, del más reciente al más antiguo; {@code size} máximo {@link #MAX_SIZE}. */
     @Transactional(readOnly = true)
     public PageResponse<NotificationResponse> list(UUID accountId, boolean unreadOnly, int page, int size) {
         PageRequest pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), MAX_SIZE));
         Page<com.mikuna.backend.notification.model.Notification> result = unreadOnly
-                ? notifications.findByRecipientIdAndReadAtIsNullOrderByCreatedAtDescSeqDesc(accountId, pageable)
-                : notifications.findByRecipientIdOrderByCreatedAtDescSeqDesc(accountId, pageable);
+                ? notifications.findUnreadPerOrder(accountId, pageable)
+                : notifications.findLatestPerOrder(accountId, pageable);
         return PageResponse.from(result, NotificationResponse::of);
     }
 
+    /** Cantidad de pedidos con novedades sin leer. */
     @Transactional(readOnly = true)
     public long unreadCount(UUID accountId) {
-        return notifications.countByRecipientIdAndReadAtIsNull(accountId);
+        return notifications.countUnreadOrders(accountId);
     }
 
-    /** Marca leído un aviso propio; repetirlo no tiene efecto. Ajeno o inexistente es 404. */
+    /** Marca leído el pedido de un aviso propio; repetirlo no tiene efecto. Ajeno o inexistente es 404. */
     @Transactional
     public void markRead(UUID accountId, UUID id) {
-        notifications.findByIdAndRecipientId(id, accountId).orElseThrow(NotificationNotFoundException::new);
-        notifications.markRead(id, accountId, Instant.now(clock));
+        UUID orderId = notifications.findByIdAndRecipientId(id, accountId)
+                .orElseThrow(NotificationNotFoundException::new).getOrderId();
+        notifications.markOrderRead(orderId, accountId, Instant.now(clock));
     }
 
     @Transactional

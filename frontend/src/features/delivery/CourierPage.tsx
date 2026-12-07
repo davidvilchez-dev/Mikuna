@@ -20,9 +20,11 @@ import {
   type CourierDelivery,
 } from './courier-api'
 import {
+  DELIVERY_PIN_LENGTH,
   DELIVERY_POLL_MS,
   DELIVERY_REASON_MAX,
   DELIVERY_STEPS,
+  cleanPin,
   courierActions,
   courierDoneMessages,
   courierStatusHints,
@@ -54,6 +56,7 @@ export function CourierPage() {
   const [attempt, setAttempt] = useState(0)
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
+  const [pin, setPin] = useState('')
   const [reasonError, setReasonError] = useState<string | undefined>()
   const [busy, setBusy] = useState(false)
   // Aviso fijo (no emergente) tras rechazar una entrega, para que quede claro qué pasó con ella.
@@ -155,13 +158,14 @@ export function CourierPage() {
     if (busy) return
     setBusy(true)
     try {
-      await actOnDelivery(token, delivery.orderId, action, reasonText)
+      await actOnDelivery(token, delivery.orderId, action, reasonText, pin)
       notifySuccess(courierDoneMessages[action])
       setNote(action === 'reject'
         ? `Rechazaste el pedido ${orderCode(delivery.orderId)}. Vuelve a quedar disponible para otros repartidores y a ti ya no te aparecerá.`
         : null)
       setRejecting(false)
       setReason('')
+      setPin('')
       reload()
     } catch (error) {
       // 404/409: la entrega cambió (reasignada o ya registrada); se muestra el motivo y se recarga.
@@ -407,8 +411,15 @@ export function CourierPage() {
 
                 {!rejecting && (
                   <div className="cr-actions">
+                    {main?.action === 'complete' && (
+                      <label className="cr-pin">
+                        Código de entrega del cliente
+                        <input type="text" inputMode="numeric" autoComplete="off" placeholder="0000" value={pin}
+                          onChange={(e) => setPin(cleanPin(e.target.value))} />
+                      </label>
+                    )}
                     {main && (
-                      <button type="button" className="auth-submit cr-main" disabled={busy} onClick={() => void run(delivery, main.action)}>
+                      <button type="button" className="auth-submit cr-main" disabled={busy || (main.action === 'complete' && pin.length < DELIVERY_PIN_LENGTH)} onClick={() => void run(delivery, main.action)}>
                         {main.action === 'complete' && cash ? `Entregué y cobré ${formatPrice(delivery.payment.total)}` : main.label}
                       </button>
                     )}

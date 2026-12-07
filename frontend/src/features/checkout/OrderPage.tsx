@@ -157,6 +157,13 @@ export function OrderPage() {
             : 'El restaurante no respondió a tiempo. Estamos cancelando el pedido y liberando tu reserva…'}
         </p>
       )}
+      {tracking?.deliveryPin && (
+        <div className="order-banner order-pin" role="status">
+          <span>Tu código de entrega</span>
+          <strong>{tracking.deliveryPin}</strong>
+          <span>Díselo al repartidor solo cuando recibas el pedido.{order.options.receiver ? ` Compártelo con ${order.options.receiver.name}.` : ''}</span>
+        </div>
+      )}
       {status === 'DELIVERED' && (
         <p className="order-banner order-banner-done" role="status">
           Tu pedido fue entregado. <Link to="/historial">Califícalo en tu historial</Link>.

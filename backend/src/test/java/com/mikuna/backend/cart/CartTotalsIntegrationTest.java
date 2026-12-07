@@ -83,7 +83,6 @@ class CartTotalsIntegrationTest extends IntegrationTestSupport {
                 .contains("\"commission\":2.25").contains("\"total\":50.00").contains("\"lineTotal\":45.00");
         BigDecimal subtotal = new BigDecimal(JsonPath.read(body, "$.totals.subtotal").toString());
         BigDecimal fee = new BigDecimal(JsonPath.read(body, "$.totals.deliveryFee").toString());
-        BigDecimal commission = new BigDecimal(JsonPath.read(body, "$.totals.commission").toString());
         BigDecimal total = new BigDecimal(JsonPath.read(body, "$.totals.total").toString());
         assertThat(total).isEqualByComparingTo(subtotal.add(fee));
     }

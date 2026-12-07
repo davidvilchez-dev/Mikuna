@@ -15,6 +15,7 @@ import com.mikuna.backend.restaurant.dto.ScheduleRequest;
 import com.mikuna.backend.restaurant.model.OpeningHour;
 import com.mikuna.backend.restaurant.model.Restaurant;
 import com.mikuna.backend.restaurant.model.RestaurantStatus;
+import com.mikuna.backend.restaurant.model.Ruc;
 import com.mikuna.backend.restaurant.repository.RestaurantRepository;
 import java.time.Clock;
 import java.time.DayOfWeek;
@@ -61,7 +62,7 @@ public class RestaurantService {
     /** RF-05: una única solicitud por cuenta, siempre en estado pendiente. */
     @Transactional
     public RestaurantResponse create(UUID ownerId, RestaurantRequest request) {
-        ValidatedData data = validate(request);
+        ValidatedData data = requireRuc(validate(request));
         // Sin restricción de unicidad (una cuenta puede tener varias sucursales), la primera solicitud se serializa con un bloqueo.
         accounts.lockById(ownerId);
         if (restaurants.findByOwnerId(ownerId).isPresent()) {
@@ -77,7 +78,7 @@ public class RestaurantService {
     /** Una sucursal más de la misma cuenta: nace pendiente y la revisa un administrador como cualquier solicitud. */
     @Transactional
     public RestaurantResponse addBranch(UUID ownerId, RestaurantRequest request) {
-        ValidatedData data = validate(request);
+        ValidatedData data = requireRuc(validate(request));
         if (restaurants.findByOwnerIdOrderBySubmittedAtAsc(ownerId).isEmpty()) {
             throw new RestaurantNotFoundException("Primero envía la solicitud de tu restaurante");
         }
@@ -94,6 +95,7 @@ public class RestaurantService {
         Restaurant restaurant = Restaurant.request(ownerId, data.name(), data.category(), data.description(),
                 data.address(), data.zone(), data.phone(), Instant.now(clock));
         restaurant.changeLocation(data.latitude(), data.longitude());
+        restaurant.changeRuc(data.ruc());
         return restaurant;
     }
 
@@ -107,6 +109,7 @@ public class RestaurantService {
     public RestaurantResponse updateMine(UUID ownerId, RestaurantRequest request) {
         ValidatedData data = validate(request);
         Restaurant restaurant = find(ownerId);
+        updateRuc(restaurant, data.ruc());
         restaurant.updateGeneralData(data.name(), data.category(), data.description(), data.address(),
                 data.zone(), data.phone());
         restaurant.changeLocation(data.latitude(), data.longitude());
@@ -180,8 +183,26 @@ public class RestaurantService {
         return new RestaurantConflictException("Ya enviaste una solicitud de restaurante");
     }
 
+    /** Sin RUC se conserva el actual. Aprobado, ya no se cambia: es el que verificó el administrador. */
+    private static void updateRuc(Restaurant restaurant, String ruc) {
+        if (ruc == null || ruc.equals(restaurant.getRuc())) {
+            return;
+        }
+        if (restaurant.getStatus() == RestaurantStatus.APPROVED && restaurant.getRuc() != null) {
+            throw new RegistrationValidationException("ruc", "No puedes cambiar el RUC de un restaurante aprobado");
+        }
+        restaurant.changeRuc(ruc);
+    }
+
+    private static ValidatedData requireRuc(ValidatedData data) {
+        if (data.ruc() == null) {
+            throw new RegistrationValidationException("ruc", "El RUC es obligatorio");
+        }
+        return data;
+    }
+
     private record ValidatedData(String name, String category, String description, String address, String zone,
-            String phone, Double latitude, Double longitude) {
+            String phone, Double latitude, Double longitude, String ruc) {
     }
 
     private static ValidatedData validate(RestaurantRequest request) {
@@ -207,8 +228,12 @@ public class RestaurantService {
         if (hasLatitude && (Math.abs(request.latitude()) > 90 || Math.abs(request.longitude()) > 180)) {
             throw new RegistrationValidationException("latitude", "La ubicación no es válida");
         }
+        String ruc = request.ruc() == null ? "" : request.ruc().trim();
+        if (!ruc.isEmpty() && !Ruc.isValid(ruc)) {
+            throw new RegistrationValidationException("ruc", "Ingresa un RUC válido de 11 dígitos");
+        }
         return new ValidatedData(name, category, description.isEmpty() ? null : description, address, zone, phone,
-                request.latitude(), request.longitude());
+                request.latitude(), request.longitude(), ruc.isEmpty() ? null : ruc);
     }
 
     private static String required(String field, String value, int min, int max, String message) {

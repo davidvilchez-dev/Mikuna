@@ -51,6 +51,9 @@ public class Restaurant {
     @Column(nullable = false, length = 20)
     private String phone;
 
+    @Column(length = 11)
+    private String ruc;
+
     /** Ubicación del local en el mapa; opcional hasta que el titular la marque. */
     private Double latitude;
 
@@ -125,6 +128,10 @@ public class Restaurant {
         this.phone = phone;
     }
 
+    public void changeRuc(String ruc) {
+        this.ruc = ruc;
+    }
+
     public void changeLocation(Double latitude, Double longitude) {
         this.latitude = latitude;
         this.longitude = longitude;
@@ -157,6 +164,7 @@ public class Restaurant {
     public String getAddress() { return address; }
     public String getZone() { return zone; }
     public String getPhone() { return phone; }
+    public String getRuc() { return ruc; }
     public Double getLatitude() { return latitude; }
     public Double getLongitude() { return longitude; }
     public RestaurantStatus getStatus() { return RestaurantStatus.valueOf(status); }

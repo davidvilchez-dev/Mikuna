@@ -118,7 +118,7 @@ public abstract class IntegrationTestSupport {
     protected static String validRestaurantJson() {
         return """
                 {"name":"La Picantería","category":"Criolla","description":"Comida casera",
-                 "address":"Jr. Lima 123","zone":"Ayacucho","phone":"+51 966 123 456"}""";
+                 "address":"Jr. Lima 123","zone":"Ayacucho","phone":"+51 966 123 456","ruc":"20000000001"}""";
     }
 
     protected void disable(UUID accountId) {

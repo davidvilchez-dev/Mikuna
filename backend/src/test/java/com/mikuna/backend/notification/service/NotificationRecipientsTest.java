@@ -32,17 +32,19 @@ class NotificationRecipientsTest {
     }
 
     @Test
-    void aceptarRechazarPrepararYListoSoloAvisanAlCliente() {
+    void aceptarYRechazarSoloAvisanAlCliente() {
         assertThat(recipients(plan(OrderStatus.PENDING, OrderStatus.ACCEPTED, owner, ActorRole.RESTAURANT,
                 withoutCourier))).containsExactly(customer);
         assertThat(recipients(plan(OrderStatus.PENDING, OrderStatus.REJECTED, owner, ActorRole.RESTAURANT,
                 withoutCourier))).containsExactly(customer);
-        assertThat(recipients(plan(OrderStatus.ACCEPTED, OrderStatus.PREPARING, owner, ActorRole.RESTAURANT,
-                withoutCourier))).containsExactly(customer);
-        List<Draft> ready = plan(OrderStatus.PREPARING, OrderStatus.READY, owner, ActorRole.RESTAURANT,
-                withoutCourier);
-        assertThat(recipients(ready)).containsExactly(customer);
-        assertThat(ready.get(0).type()).isEqualTo(NotificationType.READY);
+    }
+
+    @Test
+    void losPasosIntermediosNoAvisan() {
+        assertThat(plan(OrderStatus.ACCEPTED, OrderStatus.PREPARING, owner, ActorRole.RESTAURANT, withoutCourier))
+                .isEmpty();
+        assertThat(plan(OrderStatus.PREPARING, OrderStatus.READY, owner, ActorRole.RESTAURANT, withoutCourier))
+                .isEmpty();
     }
 
     @Test
@@ -78,27 +80,25 @@ class NotificationRecipientsTest {
     }
 
     @Test
-    void asignarAvisaALosTresParticipantes() {
+    void asignarSoloAvisaAlRepartidor() {
         List<Draft> drafts = plan(OrderStatus.READY, OrderStatus.ASSIGNED, null, ActorRole.SYSTEM, withCourier);
 
-        assertThat(recipients(drafts)).containsExactlyInAnyOrder(customer, owner, courier);
+        assertThat(recipients(drafts)).containsExactly(courier);
         assertThat(drafts).allMatch(d -> d.type() == NotificationType.ASSIGNED);
     }
 
     @Test
-    void laAsignacionDelAdministradorAvisaALosTresParticipantes() {
-        List<Draft> drafts = plan(OrderStatus.READY, OrderStatus.ASSIGNED, UUID.randomUUID(), ActorRole.ADMIN,
-                withCourier);
-
-        assertThat(recipients(drafts)).containsExactlyInAnyOrder(customer, owner, courier);
+    void laAsignacionDelAdministradorSoloAvisaAlRepartidor() {
+        assertThat(recipients(plan(OrderStatus.READY, OrderStatus.ASSIGNED, UUID.randomUUID(), ActorRole.ADMIN,
+                withCourier))).containsExactly(courier);
     }
 
     @Test
-    void recogerYEntregarAvisanAClienteYRestaurante() {
+    void recogerYEntregarSoloAvisanAlCliente() {
         assertThat(recipients(plan(OrderStatus.ASSIGNED, OrderStatus.PICKED_UP, courier, ActorRole.COURIER,
-                withCourier))).containsExactlyInAnyOrder(customer, owner);
+                withCourier))).containsExactly(customer);
         assertThat(recipients(plan(OrderStatus.PICKED_UP, OrderStatus.DELIVERED, courier, ActorRole.COURIER,
-                withCourier))).containsExactlyInAnyOrder(customer, owner);
+                withCourier))).containsExactly(customer);
     }
 
     @Test
@@ -110,7 +110,7 @@ class NotificationRecipientsTest {
     void sinRestauranteNiRepartidorSoloSeAvisaAlCliente() {
         Participants onlyCustomer = new Participants(orderId, customer, null, null);
 
-        assertThat(recipients(plan(OrderStatus.READY, OrderStatus.ASSIGNED, null, ActorRole.SYSTEM, onlyCustomer)))
+        assertThat(recipients(plan(OrderStatus.ASSIGNED, OrderStatus.PICKED_UP, null, ActorRole.SYSTEM, onlyCustomer)))
                 .containsExactly(customer);
     }
 

@@ -7,14 +7,28 @@ const HOUR = /^([01][0-9]|2[0-3]):[0-5][0-9]$/
 
 export const REJECT_REASON_MAX = 300
 
+/** Consulta pública de SUNAT donde el administrador comprueba el RUC. */
+export const SUNAT_RUC_URL = 'https://e-consultaruc.sunat.gob.pe/cl-ti-itmrconsruc/jcrS00Alias'
+
+const RUC_WEIGHTS = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2]
+
+/** Formato y dígito verificador; no comprueba que exista ni a quién pertenece. */
+export function isValidRuc(ruc: string): boolean {
+  if (!/^(10|15|16|17|20)[0-9]{9}$/.test(ruc)) return false
+  const sum = RUC_WEIGHTS.reduce((total, weight, i) => total + weight * Number(ruc[i]), 0)
+  return (11 - (sum % 11)) % 10 === Number(ruc[10])
+}
+
 function lengthError(value: string, min: number, max: number, message: string): string | undefined {
   const length = value.trim().length
   return length < min || length > max ? message : undefined
 }
 
 /** Replica las reglas del backend (que siempre las vuelve a validar) para avisar antes de enviar. */
-export function validateRestaurantInput(input: RestaurantInput): RestaurantErrors {
+export function validateRestaurantInput(input: RestaurantInput, rucOptional = false): RestaurantErrors {
   const errors: RestaurantErrors = {}
+  const ruc = (input.ruc ?? '').trim()
+  if (!(rucOptional && ruc === '') && !isValidRuc(ruc)) errors.ruc = 'Ingresa un RUC válido de 11 dígitos'
   const name = lengthError(input.name, 2, 100, 'El nombre admite de 2 a 100 caracteres')
   const category = lengthError(input.category, 2, 50, 'La categoría admite de 2 a 50 caracteres')
   const address = lengthError(input.address, 5, 200, 'La dirección admite de 5 a 200 caracteres')

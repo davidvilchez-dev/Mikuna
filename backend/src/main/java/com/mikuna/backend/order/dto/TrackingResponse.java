@@ -6,10 +6,10 @@ import java.util.UUID;
 
 /**
  * Seguimiento del pedido para su cliente (RF-27, RF-28): estado actual, etapas cumplidas y, solo con el pedido
- * Recogido, la ubicación vigente del repartidor. Las etapas no exponen quién las originó.
+ * Recogido, la ubicación vigente del repartidor y el código de entrega. Las etapas no exponen quién las originó.
  */
 public record TrackingResponse(UUID orderId, String status, List<Stage> stages, CourierLocation courierLocation,
-        String locationUnavailableReason, Point destination) {
+        String locationUnavailableReason, Point destination, String deliveryPin) {
 
     public static final String NOT_PICKED_UP = "NOT_PICKED_UP";
     public static final String FINISHED = "FINISHED";

@@ -6,7 +6,8 @@ const valid: AddressInput = { label: 'Casa', street: 'Jr. Lima 123', district: '
 describe('validateAddress', () => {
   it('acepta una dirección válida y los opcionales vacíos', () => {
     expect(validateAddress(valid)).toEqual({})
-    expect(validateAddress({ ...valid, label: '', reference: '', contactPhone: '' })).toEqual({})
+    expect(validateAddress({ ...valid, label: '', reference: '' })).toEqual({})
+    expect(validateAddress({ ...valid, contactPhone: ' ' }).contactPhone).toBe('El teléfono es obligatorio')
   })
 
   it('valida la calle entre 5 y 150 caracteres recortados', () => {

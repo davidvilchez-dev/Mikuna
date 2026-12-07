@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { orderStatusLabels, type OrderStatus } from '../restaurant/orders-logic'
-import {
+import { cleanPin,
   DELIVERY_REASON_MAX,
   availabilityLabel,
   courierActions,
@@ -94,5 +94,12 @@ describe('phoneHref', () => {
     expect(phoneHref('(066) 31-2345')).toBe('tel:066312345')
     expect(phoneHref(null)).toBeNull()
     expect(phoneHref('sin teléfono')).toBeNull()
+  })
+})
+
+describe('cleanPin', () => {
+  it('deja solo 4 dígitos', () => {
+    expect(cleanPin(' 12a3-45')).toBe('1234')
+    expect(cleanPin('07')).toBe('07')
   })
 })

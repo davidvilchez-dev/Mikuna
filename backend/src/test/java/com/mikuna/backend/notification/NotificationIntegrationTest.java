@@ -37,11 +37,11 @@ class NotificationIntegrationTest extends DeliveryTestSupport {
     }
 
     @Test
-    void aceptarPrepararYListoAvisanAlCliente() throws Exception {
+    void soloAceptarAvisaAlClienteNoPrepararNiListo() throws Exception {
         UUID id = readyOrder("n-2");
 
-        assertThat(noticeTypes(customer.getId())).containsExactly("ACCEPTED", "PREPARING", "READY");
-        assertThat(unreadCount(token)).isEqualTo(3);
+        assertThat(noticeTypes(customer.getId())).containsExactly("ACCEPTED");
+        assertThat(unreadCount(token)).isEqualTo(1);
         assertThat(id).isNotNull();
     }
 
@@ -54,14 +54,13 @@ class NotificationIntegrationTest extends DeliveryTestSupport {
         courierAct(courierToken, id, "pickup").andExpect(status().isOk());
         courierAct(courierToken, id, "complete").andExpect(status().isOk());
 
-        assertThat(noticeTypes(customer.getId())).containsExactly("ACCEPTED", "PREPARING", "READY", "ASSIGNED",
-                "PICKED_UP", "DELIVERED");
-        assertThat(noticeTypes(ownerId())).containsExactly("NEW_ORDER", "ASSIGNED", "PICKED_UP", "DELIVERED");
+        assertThat(noticeTypes(customer.getId())).containsExactly("ACCEPTED", "PICKED_UP", "DELIVERED");
+        assertThat(noticeTypes(ownerId())).containsExactly("NEW_ORDER");
         assertThat(noticeTypes(courier.getId())).containsExactly("ASSIGNED");
     }
 
     @Test
-    void laReasignacionTrasUnRechazoGeneraUnSegundoAvisoDeAsignado() throws Exception {
+    void laReasignacionTrasUnRechazoSoloAvisaAlNuevoRepartidor() throws Exception {
         Account first = courierAccount("a@mail.com");
         Account second = courierAccount("b@mail.com");
         String firstToken = loginAndGetToken("a@mail.com");
@@ -73,7 +72,7 @@ class NotificationIntegrationTest extends DeliveryTestSupport {
         courierAct(firstToken, id, "reject", "{}").andExpect(status().isOk());
 
         assertThat(courierOf(id)).isEqualTo(second.getId());
-        assertThat(noticeTypes(customer.getId()).stream().filter("ASSIGNED"::equals).count()).isEqualTo(2);
+        assertThat(noticeTypes(customer.getId())).containsExactly("ACCEPTED");
         assertThat(noticeTypes(first.getId())).containsExactly("ASSIGNED");
         assertThat(noticeTypes(second.getId())).containsExactly("ASSIGNED");
     }
@@ -98,36 +97,48 @@ class NotificationIntegrationTest extends DeliveryTestSupport {
     }
 
     @Test
-    void laConsultaEsPaginadaOrdenadaYSoloMuestraLosPropios() throws Exception {
-        readyOrder("n-7");
+    void laBandejaMuestraElUltimoAvisoDeCadaPedidoPaginadoYSoloLosPropios() throws Exception {
+        UUID first = readyOrder("n-7a");
+        restaurantAct(placeOrder("n-7b"), "reject").andExpect(status().isOk());
+        jdbc.update("update avisos set created_at = created_at - interval '1 hour' where order_id = ?", first);
 
-        notifications(token, "?size=2").andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(2))
-                .andExpect(jsonPath("$.items[0].type").value("READY"))
-                .andExpect(jsonPath("$.items[1].type").value("PREPARING"))
+        notifications(token, "?size=1").andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].type").value("REJECTED"))
                 .andExpect(jsonPath("$.items[0].read").value(false))
-                .andExpect(jsonPath("$.totalItems").value(3)).andExpect(jsonPath("$.totalPages").value(2));
-        notifications(token, "?size=2&page=1").andExpect(jsonPath("$.items.length()").value(1))
-                .andExpect(jsonPath("$.items[0].type").value("ACCEPTED"));
-        notifications(ownerToken, "").andExpect(jsonPath("$.totalItems").value(1))
+                .andExpect(jsonPath("$.totalItems").value(2)).andExpect(jsonPath("$.totalPages").value(2));
+        notifications(token, "?size=1&page=1").andExpect(jsonPath("$.items[0].orderId").value(first.toString()));
+        notifications(ownerToken, "").andExpect(jsonPath("$.totalItems").value(2))
                 .andExpect(jsonPath("$.items[0].type").value("NEW_ORDER"));
         notifications(token, "?size=500").andExpect(jsonPath("$.size").value(50));
     }
 
     @Test
-    void marcarLeidoBajaElContadorYElFiltroDeNoLeidosLoRefleja() throws Exception {
-        readyOrder("n-8");
-        String body = notifications(token, "").andReturn().getResponse().getContentAsString();
-        String firstId = JsonPath.read(body, "$.items[0].id");
+    void variosAvisosDeUnPedidoCuentanComoUnoYSeLeenJuntos() throws Exception {
+        courierAccount("a@mail.com");
+        String courierToken = loginAndGetToken("a@mail.com");
+        setAvailable(courierToken, true);
+        UUID id = readyOrder("n-8");
+        courierAct(courierToken, id, "pickup").andExpect(status().isOk());
+        assertThat(noticeTypes(customer.getId())).containsExactly("ACCEPTED", "PICKED_UP");
+        assertThat(unreadCount(token)).isEqualTo(1);
+        String body = notifications(token, "").andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].type").value("PICKED_UP"))
+                .andReturn().getResponse().getContentAsString();
+        String latest = JsonPath.read(body, "$.items[0].id");
 
-        mvc.perform(post("/api/notifications/" + firstId + "/read").header("Authorization", "Bearer " + token))
+        mvc.perform(post("/api/notifications/" + latest + "/read").header("Authorization", "Bearer " + token))
                 .andExpect(status().isNoContent());
-        mvc.perform(post("/api/notifications/" + firstId + "/read").header("Authorization", "Bearer " + token))
+        mvc.perform(post("/api/notifications/" + latest + "/read").header("Authorization", "Bearer " + token))
                 .andExpect(status().isNoContent());
 
-        assertThat(unreadCount(token)).isEqualTo(2);
-        notifications(token, "?unreadOnly=true").andExpect(jsonPath("$.items.length()").value(2));
+        assertThat(unreadCount(token)).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from avisos where recipient_id = ? and read_at is null",
+                Integer.class, customer.getId())).isZero();
+        notifications(token, "?unreadOnly=true").andExpect(jsonPath("$.items.length()").value(0));
         notifications(token, "").andExpect(jsonPath("$.items[0].read").value(true));
 
+        courierAct(courierToken, id, "complete").andExpect(status().isOk());
+        assertThat(unreadCount(token)).isEqualTo(1);
         mvc.perform(post("/api/notifications/read-all").header("Authorization", "Bearer " + token))
                 .andExpect(status().isNoContent());
         assertThat(unreadCount(token)).isZero();
@@ -144,7 +155,7 @@ class NotificationIntegrationTest extends DeliveryTestSupport {
                 .andExpect(status().isNotFound());
         mvc.perform(post("/api/notifications/" + UUID.randomUUID() + "/read")
                 .header("Authorization", "Bearer " + token)).andExpect(status().isNotFound());
-        assertThat(unreadCount(token)).isEqualTo(3);
+        assertThat(unreadCount(token)).isEqualTo(1);
     }
 
     @Test
@@ -157,7 +168,7 @@ class NotificationIntegrationTest extends DeliveryTestSupport {
 
         mvc.perform(delete("/api/notifications/" + id).header("Authorization", "Bearer " + token))
                 .andExpect(status().is4xxClientError());
-        assertThat(count("avisos")).isEqualTo(4);
+        assertThat(count("avisos")).isEqualTo(2);
     }
 
     @Test

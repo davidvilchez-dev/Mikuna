@@ -101,11 +101,12 @@ export function listDeliveries(token: string): Promise<CourierDelivery[]> {
 }
 
 /** Una acción sobre la entrega propia; solo el rechazo admite un motivo opcional. */
-export function actOnDelivery(token: string, orderId: string, action: CourierAction, reason?: string): Promise<CourierDelivery> {
+export function actOnDelivery(token: string, orderId: string, action: CourierAction, reason?: string, pin?: string): Promise<CourierDelivery> {
   const trimmed = reason?.trim()
   return apiRequest(BASE + '/deliveries/' + encodeURIComponent(orderId) + '/' + action, {
     method: 'POST',
     headers: { ...headers(token), 'Content-Type': 'application/json' },
     ...(action === 'reject' && trimmed ? { body: JSON.stringify({ reason: trimmed }) } : {}),
+    ...(action === 'complete' ? { body: JSON.stringify({ pin }) } : {}),
   })
 }

@@ -187,7 +187,7 @@ export function AddressForm({ initial, submitLabel, onSubmit, onCancel }: Addres
         {errors.reference && <p className="auth-error">{errors.reference}</p>}
       </div>
 
-      <FormField id="address-phone" label="Teléfono de contacto (opcional)" inputMode="tel" placeholder="Ej. 966 123 456"
+      <FormField id="address-phone" label="Teléfono de contacto" inputMode="tel" placeholder="Ej. 966 123 456"
         hint="Para que el repartidor pueda llamarte." value={values.contactPhone} onChange={(e) => set('contactPhone')(e.target.value)} error={errors.contactPhone} />
 
       {formError && <p className="auth-alert" role="alert">{formError}</p>}

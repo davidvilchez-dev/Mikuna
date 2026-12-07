@@ -76,7 +76,7 @@ class RestaurantServiceTest {
 
     private static RestaurantRequest request(String name, String category, String description, String address,
             String zone, String phone) {
-        return new RestaurantRequest(name, category, description, address, zone, phone);
+        return new RestaurantRequest(name, category, description, address, zone, phone, "20000000001");
     }
 
     private static RestaurantRequest valid() {

@@ -84,6 +84,24 @@ class RestaurantOwnerIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void elRucEsObligatorioYValidoAlSolicitarYNoCambiaUnaVezAprobado() throws Exception {
+        String token = ownerToken("local@mail.com");
+        String valid = validRestaurantJson();
+        for (String ruc : new String[] {"", "123", "20000000002", "30000000001"}) {
+            send(post(ME), token, valid.replace("20000000001", ruc)).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errors.ruc").exists());
+        }
+        send(post(ME), token, valid).andExpect(status().isCreated()).andExpect(jsonPath("$.ruc").value("20000000001"));
+        send(put(ME), token, valid.replace("20000000001", "10000000006")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.ruc").value("10000000006"));
+
+        jdbc.update("update restaurantes set status = 'APPROVED'");
+        send(put(ME), token, valid).andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors.ruc").exists());
+        send(put(ME), token, valid.replace("20000000001", "")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.ruc").value("10000000006"));
+    }
+
+    @Test
     void rechazaEstadoTitularOAprobacionEnviadosPorElCliente() throws Exception {
         String token = ownerToken("local@mail.com");
         for (String extra : new String[] {"\"status\":\"APPROVED\"", "\"ownerId\":\"" + java.util.UUID.randomUUID() + "\"",

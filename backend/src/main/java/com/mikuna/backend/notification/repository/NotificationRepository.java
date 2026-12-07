@@ -13,21 +13,34 @@ import org.springframework.data.repository.query.Param;
 
 public interface NotificationRepository extends JpaRepository<Notification, UUID> {
 
-    Page<Notification> findByRecipientIdOrderByCreatedAtDescSeqDesc(UUID recipientId, Pageable pageable);
+    /** El aviso {@code n} es el último que su destinatario tiene de ese pedido. */
+    String LATEST_OF_ORDER = "n.recipientId = :recipientId and not exists (select m.id from Notification m "
+            + "where m.recipientId = n.recipientId and m.orderId = n.orderId "
+            + "and (m.createdAt > n.createdAt or (m.createdAt = n.createdAt and m.seq > n.seq)))";
 
-    Page<Notification> findByRecipientIdAndReadAtIsNullOrderByCreatedAtDescSeqDesc(UUID recipientId, Pageable pageable);
+    /** Último aviso de cada pedido, del más reciente al más antiguo. */
+    @Query("select n from Notification n where " + LATEST_OF_ORDER + " order by n.createdAt desc, n.seq desc")
+    Page<Notification> findLatestPerOrder(@Param("recipientId") UUID recipientId, Pageable pageable);
 
-    long countByRecipientIdAndReadAtIsNull(UUID recipientId);
+    /** Igual que {@link #findLatestPerOrder}, solo los pedidos con novedades sin leer. */
+    @Query("select n from Notification n where " + LATEST_OF_ORDER
+            + " and n.readAt is null order by n.createdAt desc, n.seq desc")
+    Page<Notification> findUnreadPerOrder(@Param("recipientId") UUID recipientId, Pageable pageable);
+
+    /** Pedidos con novedades sin leer. */
+    @Query("select count(n) from Notification n where " + LATEST_OF_ORDER + " and n.readAt is null")
+    long countUnreadOrders(@Param("recipientId") UUID recipientId);
 
     Optional<Notification> findByIdAndRecipientId(UUID id, UUID recipientId);
 
     boolean existsBySourceKeyAndRecipientId(String sourceKey, UUID recipientId);
 
-    /** Marca leído un aviso propio todavía no leído; devuelve las filas afectadas (0 si ya estaba leído). */
+    /** Marca leídos los avisos propios de un pedido; devuelve las filas afectadas (0 si ya estaban leídos). */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("update Notification n set n.readAt = :now where n.id = :id and n.recipientId = :recipientId "
+    @Query("update Notification n set n.readAt = :now where n.orderId = :orderId and n.recipientId = :recipientId "
             + "and n.readAt is null")
-    int markRead(@Param("id") UUID id, @Param("recipientId") UUID recipientId, @Param("now") Instant now);
+    int markOrderRead(@Param("orderId") UUID orderId, @Param("recipientId") UUID recipientId,
+            @Param("now") Instant now);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update Notification n set n.readAt = :now where n.recipientId = :recipientId and n.readAt is null")

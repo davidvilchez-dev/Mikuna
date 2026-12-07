@@ -45,9 +45,9 @@ Cuerpo:
 
 | Método y ruta | Descripción | Respuestas |
 | --- | --- | --- |
-| `GET /api/notifications?unreadOnly=false&page=0&size=20` | Avisos propios, del más reciente al más antiguo | `200` página: `{ items: [{ id, orderId, type, message, createdAt, read }], page, size, totalItems, totalPages }` |
-| `GET /api/notifications/unread-count` | Contador de no leídos | `200` `{ "unread": 3 }` |
-| `POST /api/notifications/{id}/read` | Marca un aviso propio como leído (idempotente) | `204`; ajeno o inexistente `404` |
+| `GET /api/notifications?unreadOnly=false&page=0&size=20` | Último aviso propio de cada pedido, del más reciente al más antiguo | `200` página: `{ items: [{ id, orderId, type, message, createdAt, read }], page, size, totalItems, totalPages }` |
+| `GET /api/notifications/unread-count` | Pedidos con novedades sin leer | `200` `{ "unread": 3 }` |
+| `POST /api/notifications/{id}/read` | Marca leídos los avisos propios del pedido de ese aviso (idempotente) | `204`; ajeno o inexistente `404` |
 | `POST /api/notifications/read-all` | Marca todos los propios como leídos | `204` |
 
 `size` máximo 50. Sin sesión → `401`; administrador → `403`.

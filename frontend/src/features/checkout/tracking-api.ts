@@ -23,6 +23,8 @@ export interface Tracking {
   stages: TrackingStage[]
   courierLocation: CourierLocation | null
   locationUnavailableReason: LocationUnavailableReason | null
+  /** Código para el repartidor; solo llega con el pedido en camino. */
+  deliveryPin: string | null
   /** Punto de entrega que marcó el cliente; las direcciones antiguas no lo tienen. */
   destination: { latitude: number; longitude: number } | null
 }

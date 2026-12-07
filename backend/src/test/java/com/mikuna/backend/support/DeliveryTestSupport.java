@@ -74,7 +74,17 @@ public abstract class DeliveryTestSupport extends OrderStatusTestSupport {
                 String.class, accountId);
     }
 
+    protected String pinOf(UUID orderId) {
+        List<String> pins = jdbc.queryForList("select delivery_pin from pedidos where id = ?", String.class, orderId);
+        return pins.isEmpty() ? null : pins.get(0);
+    }
+
+    /** Para {@code complete} envía el código correcto del pedido, como haría el repartidor. */
     protected ResultActions courierAct(String bearer, UUID orderId, String action) throws Exception {
+        String pin = "complete".equals(action) ? pinOf(orderId) : null;
+        if (pin != null) {
+            return courierAct(bearer, orderId, action, "{\"pin\":\"" + pin + "\"}");
+        }
         return act(bearer, COURIER + "/deliveries/" + orderId + "/" + action);
     }
 

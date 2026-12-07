@@ -103,7 +103,7 @@ class AdminOrderCancelConcurrencyIntegrationTest extends DeliveryTestSupport {
             courierAct(courierToken, order, "pickup").andExpect(status().isOk());
 
             List<Boolean> results = race(List.of(() -> cancellation.cancel(adminId, order, "Incidente"),
-                    () -> courierService.complete(courier.getId(), order)));
+                    () -> courierService.complete(courier.getId(), order, pinOf(order))));
 
             assertThat(results.stream().filter(r -> r).count()).as("repetición %d", i).isEqualTo(1);
             String finalStatus = orderStatus(order);

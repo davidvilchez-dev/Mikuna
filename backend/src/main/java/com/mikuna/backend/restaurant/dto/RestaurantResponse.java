@@ -13,7 +13,7 @@ import java.util.UUID;
 public record RestaurantResponse(UUID id, String name, String category, String description, String address,
         String zone, String phone, RestaurantStatus status, Instant submittedAt, String rejectionReason,
         Instant resolvedAt, boolean available, List<OpeningHourDto> schedule, boolean acceptingOrders, String logoUrl, String coverUrl,
-        Double latitude, Double longitude) {
+        Double latitude, Double longitude, String ruc) {
 
     private static final DateTimeFormatter HOUR = DateTimeFormatter.ofPattern("HH:mm");
 
@@ -23,7 +23,7 @@ public record RestaurantResponse(UUID id, String name, String category, String d
                 restaurant.getPhone(), restaurant.getStatus(), restaurant.getSubmittedAt(),
                 restaurant.getRejectionReason(), restaurant.getResolvedAt(), restaurant.isAvailable(),
                 scheduleOf(restaurant), acceptingOrders, restaurant.getLogoUrl(), restaurant.getCoverUrl(),
-                restaurant.getLatitude(), restaurant.getLongitude());
+                restaurant.getLatitude(), restaurant.getLongitude(), restaurant.getRuc());
     }
 
     static List<OpeningHourDto> scheduleOf(Restaurant restaurant) {

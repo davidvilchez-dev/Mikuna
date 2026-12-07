@@ -15,7 +15,7 @@ test.describe('[003·011·014·015] Administración de la plataforma', () => {
     const created = await request.post('http://127.0.0.1:8080/api/restaurant/me', {
       headers: { Authorization: `Bearer ${ownerToken}` },
       data: { name, category: 'Pollería', description: 'Pollo a la brasa', address: 'Av. Cusco 400',
-        zone: 'Ayacucho', phone: '+51 966 222 333' },
+        zone: 'Ayacucho', phone: '+51 966 222 333', ruc: '20000000001' },
     })
     expect(created.status()).toBe(201)
 

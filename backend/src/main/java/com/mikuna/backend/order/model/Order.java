@@ -1,5 +1,6 @@
 package com.mikuna.backend.order.model;
 
+import com.mikuna.backend.common.exception.DeliveryPinException;
 import com.mikuna.backend.common.exception.InvalidOrderTransitionException;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -17,6 +18,8 @@ import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.math.BigDecimal;
+import java.security.SecureRandom;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -44,8 +47,22 @@ public class Order implements Persistable<UUID> {
 
     public static final String UK_CONFIRMATION = "uk_pedidos_cliente_clave";
 
+    public static final int PIN_MAX_ATTEMPTS = 5;
+    public static final Duration PIN_LOCK = Duration.ofMinutes(5);
+    private static final SecureRandom RANDOM = new SecureRandom();
+
     @Id
     private UUID id;
+
+    /** Código que el cliente dicta al repartidor para cerrar la entrega; solo lo ve el cliente. */
+    @Column(name = "delivery_pin", nullable = false, updatable = false, length = 4)
+    private String deliveryPin;
+
+    @Column(name = "pin_failed_attempts", nullable = false)
+    private int pinFailedAttempts;
+
+    @Column(name = "pin_locked_until")
+    private Instant pinLockedUntil;
 
     @Column(name = "customer_id", nullable = false, updatable = false)
     private UUID customerId;
@@ -175,6 +192,30 @@ public class Order implements Persistable<UUID> {
         this.deliveryLatitude = delivery.latitude();
         this.deliveryLongitude = delivery.longitude();
         this.createdAt = createdAt;
+        this.deliveryPin = "%04d".formatted(RANDOM.nextInt(10_000));
+    }
+
+    /**
+     * Comprueba el código de entrega. Cada fallo cuenta; al llegar a {@link #PIN_MAX_ATTEMPTS} no se admite ningún
+     * código durante {@link #PIN_LOCK}. Sin código no se gasta un intento.
+     */
+    public void verifyDeliveryPin(String pin, Instant now) {
+        if (pinLockedUntil != null && now.isBefore(pinLockedUntil)) {
+            throw DeliveryPinException.locked();
+        }
+        if (pin == null) {
+            throw DeliveryPinException.missing();
+        }
+        if (pin.equals(deliveryPin)) {
+            return;
+        }
+        pinFailedAttempts++;
+        if (pinFailedAttempts >= PIN_MAX_ATTEMPTS) {
+            pinFailedAttempts = 0;
+            pinLockedUntil = now.plus(PIN_LOCK);
+            throw DeliveryPinException.locked();
+        }
+        throw DeliveryPinException.wrong(PIN_MAX_ATTEMPTS - pinFailedAttempts);
     }
 
     /** Opciones elegidas en la confirmación (nota, horario, receptor); se fijan una sola vez. */
@@ -270,4 +311,5 @@ public class Order implements Persistable<UUID> {
     public List<OrderLine> getLines() { return List.copyOf(lines); }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getExpiresAt() { return expiresAt; }
+    public String getDeliveryPin() { return deliveryPin; }
 }
