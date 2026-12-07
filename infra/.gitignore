@@ -1,0 +1,8 @@
+# El estado contiene contraseñas: nunca se sube (el repositorio es público).
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
+tfplan
+crash.log

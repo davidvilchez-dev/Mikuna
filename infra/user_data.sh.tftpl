@@ -1,0 +1,56 @@
+#!/bin/bash
+# Prepara el servidor en su primer arranque. El registro queda en /var/log/cloud-init-output.log.
+set -euxo pipefail
+
+dnf install -y java-25-amazon-corretto-headless
+useradd --system --home /opt/mikuna --shell /sbin/nologin mikuna
+mkdir -p /opt/mikuna
+
+# 1 GB de memoria es justo: se añade 1 GB de intercambio.
+dd if=/dev/zero of=/swapfile bs=1M count=1024
+chmod 600 /swapfile
+mkswap /swapfile
+swapon /swapfile
+echo '/swapfile none swap sw 0 0' >> /etc/fstab
+
+# Antes de cada arranque se vuelve a leer la configuración desde Parameter Store.
+cat > /usr/local/bin/mikuna-env <<'SCRIPT'
+#!/bin/sh
+set -eu
+umask 077
+read_parameter() {
+  aws ssm get-parameter --region ${region} --name "$1" --with-decryption --query Parameter.Value --output text
+}
+infra="$(read_parameter /mikuna/infra-env)"
+secrets="$(read_parameter /mikuna/secrets)"
+printf '%s\n%s\n' "$infra" "$secrets" | tr -d '\r' > /opt/mikuna/mikuna.env
+SCRIPT
+chmod 755 /usr/local/bin/mikuna-env
+
+cat > /etc/systemd/system/mikuna.service <<'UNIT'
+[Unit]
+Description=Mikuna backend
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/opt/mikuna/app.jar
+
+[Service]
+User=mikuna
+WorkingDirectory=/opt/mikuna
+ExecStartPre=/usr/local/bin/mikuna-env
+EnvironmentFile=-/opt/mikuna/mikuna.env
+ExecStart=/usr/bin/java -Xmx512m -jar /opt/mikuna/app.jar
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+# Una instancia añadida después parte de la última versión publicada, si ya hay alguna.
+aws s3 cp "s3://${artifact_bucket}/backend/latest.jar" /opt/mikuna/app.jar --only-show-errors || true
+chown -R mikuna:mikuna /opt/mikuna
+
+systemctl daemon-reload
+systemctl enable mikuna
+systemctl start mikuna || true

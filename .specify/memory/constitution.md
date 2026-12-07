@@ -217,8 +217,8 @@ esquema que dejaba `ddl-auto=update`; las bases previas se marcan en ella sin ej
   RDS, ElastiCache, Route 53, y despliegue continuo con GitHub Actions. Para demostrar
   escalabilidad PUEDEN usarse de forma temporal un balanceador, una segunda instancia y una réplica
   de lectura. Se DEBE cuidar el consumo de créditos y retirar los recursos al terminar. El usuario
-  crea los recursos en la consola; las credenciales y claves NO DEBEN incluirse en commits y NO se
-  añade infraestructura como código. El desarrollo y las pruebas locales siguen sin depender de AWS.
+  crea los recursos; desde la enmienda 7.1.0 la infraestructura se describe con Terraform en
+  `infra/`. Las credenciales, claves y el estado de Terraform NO DEBEN incluirse en commits. El desarrollo y las pruebas locales siguen sin depender de AWS.
 - **Infraestructura adicional:** desde la enmienda 6.0.0 se permiten Redis y su contenedor local,
   siempre opcionales para ejecutar la aplicación. RabbitMQ, workers separados y demás
   infraestructura adicional siguen aplazados. El correo que se necesite NO DEBE exigirlos.
@@ -365,6 +365,8 @@ aprobación explícita del usuario del 2026-11-26.
 La enmienda 7.0.0 (despliegue en AWS y despliegue continuo para la entrega final; afecta a RNF-01,
 RNF-02, RNF-04, RNF-06 y RNF-12, que siguen sin acreditarse hasta verificarlos en el despliegue)
 cuenta con la aprobación explícita del usuario del 2026-12-07.
+La enmienda 7.1.0 (infraestructura como código con Terraform en `infra/`) cuenta con la aprobación
+explícita del usuario del 2026-12-07.
 Un conflicto nuevo sobre alcance o reglas de negocio DEBE consultarse cuando afecte al incremento.
 Las decisiones rutinarias se resuelven conforme al principio VII.
 
@@ -380,4 +382,4 @@ y RNF aplazados NO DEBEN declararse cumplidos ni bloquear la entrega local por s
 La infraestructura cloud se limita a lo autorizado en «Cloud y entrega»; ampliarla exige una
 decisión explícita.
 
-**Version**: 7.0.0 | **Ratified**: 2026-11-12 | **Last Amended**: 2026-12-07
+**Version**: 7.1.0 | **Ratified**: 2026-11-12 | **Last Amended**: 2026-12-07
