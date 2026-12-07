@@ -23,7 +23,6 @@
 .app-nav-link:focus-visible, .app-menu-item:focus-visible, .app-search input:focus-visible {
   outline: 3px solid var(--color-mikuna-indigo); outline-offset: 2px;
 }
-.app-icon { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Dirección de entrega */
 .app-address {
@@ -35,7 +34,7 @@
 .app-address-text { display: grid; min-width: 0; line-height: 1.25; }
 .app-address-text small { color: var(--color-mikuna-gray); font-size: 12px; }
 .app-address-text strong { overflow: hidden; font-size: 15px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.app-address-chevron { width: 18px; height: 18px; color: var(--color-mikuna-gray); }
+.app-icon.app-address-chevron { width: 18px; height: 18px; color: var(--color-mikuna-gray); }
 
 /* Buscador */
 .app-search { position: relative; min-width: 0; }
@@ -83,7 +82,7 @@
 }
 .app-avatar .app-icon { width: 18px; height: 18px; }
 .app-user-name { max-width: 110px; overflow: hidden; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
-.app-user-chevron { width: 18px; height: 18px; color: var(--color-mikuna-gray); transition: transform 160ms var(--ease-out); }
+.app-icon.app-user-chevron { width: 18px; height: 18px; color: var(--color-mikuna-gray); transition: transform 160ms var(--ease-out); }
 .app-user-button[aria-expanded='true'] .app-user-chevron { transform: rotate(180deg); }
 
 .app-menu {
@@ -100,7 +99,7 @@
 .app-menu-sep { height: 1px; margin: 6px 4px; background: color-mix(in srgb, var(--color-mikuna-indigo) 8%, transparent); }
 .app-menu-logout:hover { background: #FEF3F2; color: #B42318; }
 @keyframes app-menu-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .app-menu { animation: none; } .app-user-chevron { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .app-menu { animation: none; } .app-icon.app-user-chevron { transition: none; } }
 
 @media (max-width: 900px) {
   .app-header { position: static; }

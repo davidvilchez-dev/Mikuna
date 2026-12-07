@@ -38,7 +38,6 @@
 }
 .checkout-method.is-selected { border-color: var(--color-mikuna-orange); background: var(--color-mikuna-peach); }
 .checkout-method input { accent-color: var(--color-mikuna-orange-deep); }
-.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .checkout-card-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .checkout-card-field { display: grid; gap: 6px; font-weight: 700; font-size: 14px; }
 .checkout-card-wide { grid-column: 1 / -1; }

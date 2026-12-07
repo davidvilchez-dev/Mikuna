@@ -41,7 +41,6 @@
 .auth-field .auth-input-wrap.auth-input-icon input { padding-left: 46px; }
 .auth-field-icon { position: absolute; top: 50%; left: 15px; width: 20px; height: 20px; transform: translateY(-50%); fill: none; stroke: var(--color-mikuna-gray); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .auth-input-wrap:focus-within .auth-field-icon { stroke: var(--color-mikuna-orange-deep); }
-.auth-field input::placeholder { color: color-mix(in srgb, var(--color-mikuna-gray) 65%, transparent); }
 .auth-reveal {
   position: absolute; top: 50%; right: 4px; transform: translateY(-50%);
   display: flex; align-items: center; justify-content: center; width: 44px; height: 44px;

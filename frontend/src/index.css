@@ -292,6 +292,8 @@ img { display: block; max-width: 100%; }
   .partner-card > div { padding: 22px; }
   .coming-soon-notice { font-size: 14px; padding-left: 14px; }
 }
+/* Texto solo para lectores de pantalla; global para que no dependa de qué CSS cargó la página. */
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
