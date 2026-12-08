@@ -86,15 +86,15 @@ variable "enable_read_replica" {
 }
 
 variable "domain_name" {
-  description = "Nombre público, por ejemplo mikuna.me. Vacío = usar la dirección de CloudFront."
+  description = "Nombre público. Vacío = usar solo la dirección de CloudFront."
   type        = string
-  default     = ""
+  default     = "mikuna.lostcampus.online"
 }
 
 variable "domain_ready" {
   description = "Poner en true cuando el proveedor del dominio ya use los servidores de nombres de Route 53."
   type        = bool
-  default     = false
+  default     = true
 
   validation {
     condition     = !var.domain_ready || var.domain_name != ""

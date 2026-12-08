@@ -62,6 +62,10 @@ terraform apply tfplan        # 10 a 15 minutos; termina cuando hay 2 instancias
 ```
 
 Para volver al servidor único, borrar `escalado.auto.tfvars` y repetir `plan` y `apply`.
+El sitio se publica en `https://mikuna.lostcampus.online`: `lostcampus.online` está en Namecheap y el subdominio se
+delega con 4 registros NS (host `mikuna`) a la zona de Route 53 (salida `name_servers`). Si la zona se borra y se vuelve
+a crear, esos 4 valores cambian y hay que actualizarlos en Namecheap.
+
 **El archivo `terraform.tfstate` contiene contraseñas: no se sube ni se borra** mientras existan recursos.
 
 ## Pausar hasta la exposición
