@@ -181,9 +181,10 @@ jobs:
 
           # latest.jar pasa a la versión nueva antes de tocar los servidores: una instancia que el autoescalado cree
           # durante el despliegue ya arranca con ella. La anterior se guarda por si hay que volver.
+          # --copy-props none: copiar las etiquetas del objeto pediría un permiso más (s3:GetObjectTagging).
           had_previous=false
           if aws s3 cp "s3://$ARTIFACT_BUCKET/backend/latest.jar" "s3://$ARTIFACT_BUCKET/backend/previous.jar" \
-            --only-show-errors; then
+            --copy-props none --only-show-errors; then
             had_previous=true
           fi
           aws s3 cp release/backend-0.0.1-SNAPSHOT.jar "s3://$ARTIFACT_BUCKET/backend/latest.jar" --only-show-errors
@@ -201,7 +202,7 @@ jobs:
                 fi
                 if [ "$had_previous" = true ]; then
                   aws s3 cp "s3://$ARTIFACT_BUCKET/backend/previous.jar" "s3://$ARTIFACT_BUCKET/backend/latest.jar" \
-                    --only-show-errors
+                    --copy-props none --only-show-errors
                 fi
                 exit 1
               fi
