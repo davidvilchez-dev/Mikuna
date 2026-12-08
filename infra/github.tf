@@ -51,13 +51,25 @@ resource "aws_iam_role_policy" "github" {
         Action   = "s3:ListBucket"
         Resource = aws_s3_bucket.site.arn
       },
+      # Las instancias del autoescalado cambian: el permiso va por etiqueta, no por ID. Solo las que llevan
+      # MikunaBackend = true (compute.tf y la plantilla de scaling.tf).
       {
-        Effect = "Allow"
-        Action = "ssm:SendCommand"
-        Resource = concat(
-          aws_instance.backend[*].arn,
-          ["arn:aws:ssm:${var.region}::document/AWS-RunShellScript"],
-        )
+        Effect   = "Allow"
+        Action   = "ssm:SendCommand"
+        Resource = "arn:aws:ec2:${var.region}:${data.aws_caller_identity.current.account_id}:instance/*"
+        Condition = {
+          StringEquals = { "ssm:resourceTag/MikunaBackend" = "true" }
+        }
+      },
+      {
+        Effect   = "Allow"
+        Action   = "ssm:SendCommand"
+        Resource = "arn:aws:ssm:${var.region}::document/AWS-RunShellScript"
+      },
+      {
+        Effect   = "Allow"
+        Action   = "ec2:DescribeInstances"
+        Resource = "*"
       },
       {
         Effect   = "Allow"

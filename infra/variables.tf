@@ -34,9 +34,49 @@ variable "db_snapshot" {
 }
 
 variable "enable_scaling" {
-  description = "Balanceador y segunda instancia del backend. Cuesta más: activar solo para pruebas y exposición."
+  description = "Balanceador y grupo de autoescalado del backend. Cuesta más: activar solo para pruebas y exposición."
   type        = bool
   default     = false
+}
+
+variable "scaling_min" {
+  description = "Instancias mínimas del grupo de autoescalado (siempre en marcha)."
+  type        = number
+  default     = 2
+}
+
+variable "scaling_max" {
+  description = "Instancias máximas del grupo de autoescalado. Limita también las conexiones a la base."
+  type        = number
+  default     = 4
+
+  validation {
+    condition     = var.scaling_max >= var.scaling_min && var.scaling_max <= 10
+    error_message = "scaling_max debe estar entre scaling_min y 10."
+  }
+}
+
+variable "scaling_cpu_target" {
+  description = "CPU promedio (%) que el autoescalado intenta mantener: por encima añade instancias, por debajo las quita."
+  type        = number
+  default     = 50
+}
+
+variable "backend_instance_type" {
+  description = "Tipo de instancia del backend. t3.small (2 GB) aguanta mejor las pruebas de carga."
+  type        = string
+  default     = "t3.micro"
+}
+
+variable "db_instance_class" {
+  description = "Clase de la base. db.t4g.small duplica memoria y conexiones; cambiarla reinicia la base unos minutos."
+  type        = string
+  default     = "db.t4g.micro"
+
+  validation {
+    condition     = contains(["db.t4g.micro", "db.t4g.small", "db.t4g.medium"], var.db_instance_class)
+    error_message = "Clases admitidas: db.t4g.micro, db.t4g.small, db.t4g.medium."
+  }
 }
 
 variable "enable_read_replica" {

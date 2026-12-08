@@ -6,12 +6,14 @@ resource "random_password" "database" {
 resource "aws_db_instance" "main" {
   count = var.paused ? 0 : 1
 
-  snapshot_identifier    = var.db_snapshot != "" ? var.db_snapshot : null
-  identifier             = "mikuna-db"
-  engine                 = "postgres"
-  engine_version         = "17"
-  instance_class         = "db.t4g.micro"
-  allocated_storage      = 20
+  snapshot_identifier = var.db_snapshot != "" ? var.db_snapshot : null
+  identifier          = "mikuna-db"
+  engine              = "postgres"
+  engine_version      = "17"
+  instance_class      = var.db_instance_class
+  allocated_storage   = 20
+  # Escalado del almacenamiento: RDS agranda el disco solo (sin cortar el servicio) cuando se llena, hasta 100 GB.
+  max_allocated_storage  = 100
   storage_type           = "gp3"
   storage_encrypted      = true
   db_name                = var.db_snapshot != "" ? null : "mikuna_db"
@@ -38,7 +40,7 @@ resource "aws_db_instance" "replica" {
 
   identifier             = "mikuna-db-replica"
   replicate_source_db    = aws_db_instance.main[0].identifier
-  instance_class         = "db.t4g.micro"
+  instance_class         = var.db_instance_class
   vpc_security_group_ids = [aws_security_group.database.id]
   publicly_accessible    = false
   skip_final_snapshot    = true

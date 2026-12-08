@@ -19,7 +19,30 @@ resource "aws_ssm_parameter" "infra_env" {
     "REDIS_PORT=6379",
     "SPRING_DATA_REDIS_SSL_ENABLED=true",
     "MIKUNA_JWT_SECRET=${random_password.jwt.result}",
+    "DB_POOL_SIZE=${local.db_pool_size}",
   ])
+}
+
+locals {
+  # Conexiones que admite cada clase de base (max_connections de RDS menos un margen para administración).
+  db_connection_budget = {
+    "db.t4g.micro"  = 75
+    "db.t4g.small"  = 170
+    "db.t4g.medium" = 380
+  }
+  # Instancias del backend en el peor caso x pool de cada una no debe pasar ese límite. 25 es lo medido en
+  # load-tests/reports/RESUMEN.md para una instancia.
+  backend_max_instances = var.enable_scaling ? var.scaling_max : 1
+  db_pool_size          = min(25, floor(local.db_connection_budget[var.db_instance_class] / local.backend_max_instances))
+
+  # En Windows el archivo puede tener finales CRLF, que romperían el script en Linux.
+  backend_user_data = replace(templatefile("${path.module}/user_data.sh.tftpl", {
+    region          = var.region
+    artifact_bucket = aws_s3_bucket.artifacts.bucket
+  }), "\r\n", "\n")
+
+  # Etiqueta con la que GitHub Actions encuentra los servidores, sean fijos o del autoescalado.
+  backend_tags = { MikunaBackend = "true" }
 }
 
 resource "aws_iam_role" "backend" {
@@ -68,21 +91,18 @@ data "aws_ssm_parameter" "al2023" {
   name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
 }
 
+# Servidor único cuando no hay autoescalado. Con enable_scaling = true lo reemplaza el grupo de scaling.tf.
 resource "aws_instance" "backend" {
-  count = var.paused ? 0 : (var.enable_scaling ? 2 : 1)
+  count = var.paused || var.enable_scaling ? 0 : 1
 
   ami                         = data.aws_ssm_parameter.al2023.value
-  instance_type               = "t3.micro"
+  instance_type               = var.backend_instance_type
   subnet_id                   = sort(data.aws_subnets.default.ids)[count.index]
   vpc_security_group_ids      = [aws_security_group.backend.id]
   iam_instance_profile        = aws_iam_instance_profile.backend.name
   associate_public_ip_address = true
 
-  # En Windows el archivo puede tener finales CRLF, que romperían el script en Linux.
-  user_data = replace(templatefile("${path.module}/user_data.sh.tftpl", {
-    region          = var.region
-    artifact_bucket = aws_s3_bucket.artifacts.bucket
-  }), "\r\n", "\n")
+  user_data = local.backend_user_data
 
   metadata_options {
     http_tokens = "required"
@@ -94,7 +114,7 @@ resource "aws_instance" "backend" {
     encrypted   = true
   }
 
-  tags = { Name = "mikuna-backend-${count.index + 1}" }
+  tags = merge(local.backend_tags, { Name = "mikuna-backend-${count.index + 1}" })
 
   # Una imagen nueva de Amazon Linux no debe reemplazar el servidor en marcha.
   lifecycle {
@@ -104,9 +124,9 @@ resource "aws_instance" "backend" {
   depends_on = [aws_ssm_parameter.infra_env, aws_iam_role_policy.backend]
 }
 
-# IP fija para la primera instancia: su nombre es el origen de CloudFront cuando no hay balanceador.
+# IP fija del servidor único: su nombre es el origen de CloudFront cuando no hay balanceador.
 resource "aws_eip" "backend" {
-  count = var.paused ? 0 : 1
+  count = var.paused || var.enable_scaling ? 0 : 1
 
   domain   = "vpc"
   instance = aws_instance.backend[0].id

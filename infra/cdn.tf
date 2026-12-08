@@ -100,6 +100,9 @@ resource "aws_cloudfront_distribution" "main" {
     ssl_support_method             = var.domain_ready ? "sni-only" : null
     minimum_protocol_version       = var.domain_ready ? "TLSv1.2_2021" : null
   }
+
+  # Al activar el autoescalado, la API pasa al balanceador solo cuando ya tiene instancias sanas.
+  depends_on = [aws_autoscaling_group.backend]
 }
 
 resource "aws_s3_bucket_policy" "site" {

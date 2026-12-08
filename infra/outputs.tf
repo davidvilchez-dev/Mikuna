@@ -4,7 +4,6 @@ output "github_variables" {
     AWS_REGION                        = var.region
     AWS_DEPLOY_ROLE_ARN               = aws_iam_role.github.arn
     MIKUNA_ARTIFACT_BUCKET            = aws_s3_bucket.artifacts.bucket
-    MIKUNA_BACKEND_INSTANCE_ID        = join(" ", aws_instance.backend[*].id)
     MIKUNA_SITE_BUCKET                = aws_s3_bucket.site.bucket
     MIKUNA_CLOUDFRONT_DISTRIBUTION_ID = aws_cloudfront_distribution.main.id
     MIKUNA_PUBLIC_URL                 = "https://${var.domain_ready ? var.domain_name : aws_cloudfront_distribution.main.domain_name}"
@@ -18,4 +17,16 @@ output "name_servers" {
 
 output "read_replica_endpoint" {
   value = one(aws_db_instance.replica[*].address)
+}
+
+output "backend" {
+  description = "Cómo se sirve la API: servidor único o balanceador con autoescalado."
+  value = {
+    modo               = var.paused ? "pausa" : (local.scaling ? "autoescalado" : "servidor unico")
+    balanceador        = one(aws_lb.backend[*].dns_name)
+    grupo_autoescalado = one(aws_autoscaling_group.backend[*].name)
+    instancias         = local.scaling ? "${var.scaling_min} a ${var.scaling_max} (${var.backend_instance_type})" : "1 (${var.backend_instance_type})"
+    pool_por_instancia = local.db_pool_size
+    base               = var.db_instance_class
+  }
 }

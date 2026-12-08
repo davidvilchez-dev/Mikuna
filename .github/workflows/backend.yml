@@ -89,16 +89,17 @@ jobs:
 
   deploy:
     needs: verify
-    # Solo se despliega cuando el servidor está configurado (variable MIKUNA_BACKEND_INSTANCE_ID del repositorio).
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.MIKUNA_BACKEND_INSTANCE_ID != ''
+    # Solo se despliega cuando la infraestructura está creada (variable AWS_DEPLOY_ROLE_ARN del repositorio).
+    # Los servidores se buscan por su etiqueta MikunaBackend: sirve igual con uno fijo, con el grupo de autoescalado
+    # o en pausa (sin servidores: solo se publica el jar para cuando vuelvan).
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ROLE_ARN != ''
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 40
     permissions:
       contents: read
       id-token: write
     env:
       AWS_REGION: ${{ vars.AWS_REGION }}
-      INSTANCE_ID: ${{ vars.MIKUNA_BACKEND_INSTANCE_ID }}
       ARTIFACT_BUCKET: ${{ vars.MIKUNA_ARTIFACT_BUCKET }}
       JAR_KEY: backend/${{ github.sha }}.jar
     steps:
@@ -115,7 +116,7 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
       - name: Upload the jar
         run: aws s3 cp release/backend-0.0.1-SNAPSHOT.jar "s3://$ARTIFACT_BUCKET/$JAR_KEY" --only-show-errors
-      - name: Install, restart and check on the server
+      - name: Install, restart and check on the servers
         # Se usa Systems Manager: no hace falta abrir el puerto SSH ni guardar llaves en GitHub.
         # Si la versión nueva no responde, se vuelve a la anterior (los cambios de base de datos no se deshacen).
         shell: bash
@@ -123,6 +124,8 @@ jobs:
           set -euo pipefail
           cat > install.sh <<'SCRIPT'
           set -eu
+          # Una instancia recién creada por el autoescalado puede seguir en su primer arranque: se espera a que acabe.
+          cloud-init status --wait > /dev/null 2>&1 || true
           cd /opt/mikuna
           aws s3 cp "s3://$ARTIFACT_BUCKET/$JAR_KEY" app.jar.new --only-show-errors
           if [ -f app.jar ]; then cp app.jar app.jar.previous; fi
@@ -149,21 +152,62 @@ jobs:
           SCRIPT
           jq -n --rawfile script install.sh --arg bucket "$ARTIFACT_BUCKET" --arg key "$JAR_KEY" \
             '{commands: [("export ARTIFACT_BUCKET=" + ($bucket|@sh) + " JAR_KEY=" + ($key|@sh)), $script]}' > parameters.json
-          # La variable puede listar varias instancias: se actualizan de una en una para no cortar el servicio.
-          for instance in $INSTANCE_ID; do
+
+          # Servidores en marcha, sea el único o los del grupo de autoescalado (etiqueta puesta por Terraform).
+          list_servers() {
+            aws ec2 describe-instances \
+              --filters Name=tag:MikunaBackend,Values=true Name=instance-state-name,Values=running \
+              --query 'Reservations[].Instances[].InstanceId' --output text
+          }
+          is_running() {
+            test "$(aws ec2 describe-instances --instance-ids "$1" \
+              --query 'Reservations[0].Instances[0].State.Name' --output text 2>/dev/null)" = running
+          }
+          deploy_to() {
+            local instance="$1" command_id status=Pending
             echo "== $instance"
             command_id="$(aws ssm send-command --instance-ids "$instance" --document-name AWS-RunShellScript \
-              --parameters file://parameters.json --query 'Command.CommandId' --output text)"
-            status=Pending
-            for _ in $(seq 1 72); do
+              --parameters file://parameters.json --query 'Command.CommandId' --output text)" || return 1
+            for _ in $(seq 1 144); do
               sleep 5
               status="$(aws ssm get-command-invocation --command-id "$command_id" --instance-id "$instance" \
                 --query Status --output text 2>/dev/null || echo Pending)"
               case "$status" in Pending|InProgress|Delayed) ;; *) break ;; esac
             done
             aws ssm get-command-invocation --command-id "$command_id" --instance-id "$instance" \
-              --query '[StandardOutputContent, StandardErrorContent]' --output text
+              --query '[StandardOutputContent, StandardErrorContent]' --output text || true
             test "$status" = Success
-          done
-          # De aquí parte cualquier instancia que se cree después.
+          }
+
+          # latest.jar pasa a la versión nueva antes de tocar los servidores: una instancia que el autoescalado cree
+          # durante el despliegue ya arranca con ella. La anterior se guarda por si hay que volver.
+          had_previous=false
+          if aws s3 cp "s3://$ARTIFACT_BUCKET/backend/latest.jar" "s3://$ARTIFACT_BUCKET/backend/previous.jar" \
+            --only-show-errors; then
+            had_previous=true
+          fi
           aws s3 cp release/backend-0.0.1-SNAPSHOT.jar "s3://$ARTIFACT_BUCKET/backend/latest.jar" --only-show-errors
+
+          # De uno en uno para no cortar el servicio. La segunda pasada alcanza a las instancias que aparecieron
+          # mientras tanto; las que el autoescalado retiró a medio despliegue se saltan.
+          updated=" "
+          for pass in 1 2; do
+            for instance in $(list_servers); do
+              case "$updated" in *" $instance "*) continue ;; esac
+              if ! deploy_to "$instance"; then
+                if ! is_running "$instance"; then
+                  echo "$instance ya no está en marcha (el autoescalado la retiró): se salta."
+                  continue
+                fi
+                if [ "$had_previous" = true ]; then
+                  aws s3 cp "s3://$ARTIFACT_BUCKET/backend/previous.jar" "s3://$ARTIFACT_BUCKET/backend/latest.jar" \
+                    --only-show-errors
+                fi
+                exit 1
+              fi
+              updated="$updated$instance "
+            done
+          done
+          if [ "$updated" = " " ]; then
+            echo "No hay servidores en marcha (pausa): el jar queda publicado para cuando vuelvan."
+          fi
