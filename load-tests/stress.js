@@ -1,5 +1,7 @@
 // Prueba de estrés (spec 015, SC-001 / RNF-01 parcial): escalones de 100 en 100 usuarios hasta 600, 2 min cada
-// uno, de usuarios navegando (sesión reutilizada), más logins a ritmo fijo (LOGIN_RATE). Cada petición lleva la
+// uno, de usuarios navegando (sesión reutilizada), más logins a ritmo fijo (LOGIN_RATE). STEP_USERS, STEPS y
+// STEP_MINUTES cambian los escalones (en AWS: 200 en 200 hasta 1200, 4 min cada uno, para dar tiempo al
+// autoescalado). Cada petición lleva la
 // etiqueta del escalón; el informe dice desde qué escalón se incumple p95 < 2 s o errores < 1 %. Los umbrales no
 // cortan la corrida: el objetivo es encontrar el límite.
 import exec from 'k6/execution';
@@ -8,14 +10,15 @@ import { setup, teardown, writeSummary } from './lib/report.js';
 
 export { setup, teardown };
 
-const STEP = 100;
-const STEPS = 6;
-const STEP_MS = 2 * 60 * 1000;
+const STEP = Number(__ENV.STEP_USERS || 100);
+const STEPS = Number(__ENV.STEPS || 6);
+const STEP_MINUTES = Number(__ENV.STEP_MINUTES || 2);
+const STEP_MS = STEP_MINUTES * 60 * 1000;
 
 const stages = [];
 const thresholds = {};
 for (let i = 1; i <= STEPS; i++) {
-  stages.push({ duration: '30s', target: i * STEP }, { duration: '90s', target: i * STEP });
+  stages.push({ duration: '30s', target: i * STEP }, { duration: `${STEP_MINUTES * 60 - 30}s`, target: i * STEP });
   thresholds[`http_req_duration{escalon:${i * STEP}}`] = ['p(95)<2000'];
   thresholds[`http_req_failed{escalon:${i * STEP}}`] = ['rate<0.01'];
 }
@@ -29,7 +32,7 @@ for (const flow of ['catalogo', 'login', 'pedido']) {
 export const options = {
   scenarios: {
     navegacion: { executor: 'ramping-vus', exec: 'navigation', startVUs: 0, stages },
-    login: loginScenario(`${STEPS * 2 + 1}m`),
+    login: loginScenario(`${STEPS * STEP_MINUTES + 1}m`),
   },
   thresholds,
   summaryTrendStats: ['avg', 'med', 'p(95)', 'p(99)', 'max'],

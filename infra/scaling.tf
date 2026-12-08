@@ -66,9 +66,12 @@ resource "aws_lb_target_group" "backend" {
   vpc_id               = data.aws_vpc.default.id
   deregistration_delay = 30
 
-  # Readiness solo depende de la base: si Valkey cae la instancia sigue sirviendo (application.properties).
+  # Liveness: la aplicación responde. No se usa readiness porque consulta la base: con la base saturada (pool
+  # agotado en la prueba de carga del 2026-12-08) todas las instancias fallaban a la vez y el autoescalado
+  # reemplazaba instancias sanas, lo que empeoraba la sobrecarga. La base es compartida: cambiar de instancia no la
+  # arregla.
   health_check {
-    path                = "/actuator/health/readiness"
+    path                = "/actuator/health/liveness"
     interval            = 15
     healthy_threshold   = 2
     unhealthy_threshold = 2

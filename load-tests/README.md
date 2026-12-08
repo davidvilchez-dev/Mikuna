@@ -87,6 +87,23 @@ $env:BASE_URLS='http://localhost:8080,http://localhost:8081'; $env:CACHE_LABEL='
 | `TARGET_VUS` | `200` | Solo `load.js`: usuarios del tramo sostenido |
 | `LOGIN_RATE` | `5` | Inicios de sesión por segundo del escenario de login (`load.js` y `stress.js`) |
 
+## En AWS
+
+k6 corre en una EC2 temporal contra la URL pública, para que la red de casa no limite la prueba. Resultados en
+`reports/RESUMEN.md`, sección «Pruebas en AWS».
+
+1. En `infra/`, crear `escalado.auto.tfvars` con `enable_scaling = true` y `load_runner = true`; `terraform apply`.
+2. Copiar esta carpeta a la máquina (por S3, `load-tests/` del bucket de artefactos) y, por Session Manager, ejecutar
+   `bash aws/runner.sh crear-base`.
+3. Añadir `load_db = true`, `terraform apply` y reiniciar el servicio `mikuna` en cada servidor. La caché compartida
+   tarda hasta 10 min en dejar de mostrar los datos anteriores.
+4. `bash aws/runner.sh sembrar 1500` y luego
+   `BUCKET=<bucket> bash aws/runner.sh k6 stress.js BASE_URLS=https://<cloudfront> LOAD_CUSTOMERS=1500 THINK_TIME=3 STEP_USERS=250 STEPS=6 STEP_MINUTES=4 DEPLOY_LABEL=aws`.
+5. Al terminar, borrar `escalado.auto.tfvars` y `terraform apply`: vuelve el servidor único con la base real.
+
+Durante la prueba el sitio muestra los datos de carga. Variables añadidas: `LOAD_CUSTOMERS` (300), `THINK_TIME` (1 s),
+`STEP_USERS` (100), `STEPS` (6), `STEP_MINUTES` (2) y `DEPLOY_LABEL`.
+
 ## Informes
 
 Cada corrida escribe `reports/<AAAAMMDD-HHMM>-<escenario>-<CACHE_LABEL>-<n>inst.md` y `.json` con:

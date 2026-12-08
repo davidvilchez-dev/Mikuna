@@ -5,8 +5,13 @@
 --
 -- Contraseña de todas las cuentas: CargaMikuna2026!  (hash PBKDF2 del codificador de la aplicación)
 -- Clientes: carga1@mikuna.test .. carga300@mikuna.test   Administrador: admin-carga@mikuna.test
+-- Para más clientes (uno por usuario virtual, así no comparten carrito): psql ... -v clientes=1200 -f seed.sql
 
 \set ON_ERROR_STOP on
+\if :{?clientes}
+\else
+\set clientes 300
+\endif
 -- El archivo está en UTF-8; sin esto, psql en Windows lo lee con la página de códigos local (WIN1252).
 SET client_encoding = 'UTF8';
 
@@ -87,17 +92,17 @@ SELECT true, true,
        'https://res.cloudinary.com/demo/image/upload/sample.jpg'
 FROM generate_series(1, 200) AS n, generate_series(1, 30) AS m, carga_parametros p;
 
--- 300 clientes, cada uno con una dirección en un distrito cubierto.
+-- Clientes (300 o los de -v clientes=N), cada uno con una dirección en un distrito cubierto.
 INSERT INTO cuentas (operation_enabled, created_at, id, role, status, name, email, password_hash)
 SELECT true, now(), md5('carga-cliente-' || n)::uuid, 'CUSTOMER', 'ENABLED', 'Cliente ' || n,
        'carga' || n || '@mikuna.test', p.hash
-FROM generate_series(1, 300) AS n, carga_parametros p;
+FROM generate_series(1, :clientes) AS n, carga_parametros p;
 
 INSERT INTO direcciones (latitude, longitude, created_at, updated_at, customer_id, id, contact_phone, label, district,
                          street, reference)
 SELECT -13.158, -74.223, now(), now(), md5('carga-cliente-' || n)::uuid, md5('carga-direccion-' || n)::uuid,
        '966111222', 'Casa', 'Ayacucho', 'Jr. Cliente ' || n, 'Prueba de carga'
-FROM generate_series(1, 300) AS n;
+FROM generate_series(1, :clientes) AS n;
 
 COMMIT;
 

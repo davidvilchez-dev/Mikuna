@@ -20,6 +20,7 @@ Terraform crea la infraestructura; GitHub Actions publica el código en ella.
 | `scaling.tf` | Balanceador y grupo de autoescalado (opcional) |
 | `storage.tf`, `cdn.tf`, `dns.tf` | Buckets, CloudFront y dominio |
 | `github.tf` | Permiso temporal para que GitHub Actions despliegue |
+| `loadtest.tf` | Máquina temporal para las pruebas de carga (opcional, `load-tests/README.md`) |
 
 ## Uso
 

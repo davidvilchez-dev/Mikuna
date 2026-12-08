@@ -11,7 +11,7 @@ resource "aws_ssm_parameter" "infra_env" {
   name = "/mikuna/infra-env"
   type = "SecureString"
   value = join("\n", [
-    "DB_URL=jdbc:postgresql://${aws_db_instance.main[0].address}:5432/mikuna_db",
+    "DB_URL=jdbc:postgresql://${aws_db_instance.main[0].address}:5432/${var.load_db ? "mikuna_load_db" : "mikuna_db"}",
     "DB_USERNAME=${aws_db_instance.main[0].username}",
     "DB_PASSWORD=${random_password.database.result}",
     "SPRING_PROFILES_ACTIVE=redis",

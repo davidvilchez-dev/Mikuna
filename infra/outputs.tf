@@ -27,6 +27,7 @@ output "backend" {
     grupo_autoescalado = one(aws_autoscaling_group.backend[*].name)
     instancias         = local.scaling ? "${var.scaling_min} a ${var.scaling_max} (${var.backend_instance_type})" : "1 (${var.backend_instance_type})"
     pool_por_instancia = local.db_pool_size
-    base               = var.db_instance_class
+    base               = "${var.db_instance_class} (${var.load_db ? "mikuna_load_db, pruebas" : "mikuna_db"})"
+    generador_de_carga = one(aws_instance.load_runner[*].id)
   }
 }

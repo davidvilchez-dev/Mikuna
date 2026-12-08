@@ -10,7 +10,9 @@ const BASE_URLS = (__ENV.BASE_URLS || 'http://localhost:8080')
   .filter(Boolean);
 
 export const PASSWORD = __ENV.LOAD_PASSWORD || 'CargaMikuna2026!';
-export const CUSTOMERS = 300; // carga1..carga300@mikuna.test (seed.sql)
+// carga1..cargaN@mikuna.test (seed.sql; -v clientes=N). Con al menos un cliente por usuario virtual, ninguno comparte
+// carrito con otro.
+export const CUSTOMERS = Number(__ENV.LOAD_CUSTOMERS || 300);
 
 const CATEGORIES = ['Criolla', 'Pollería', 'Pizzería', 'Chifa', 'Marina', 'Postres', 'Hamburguesas', 'Cafetería'];
 const ZONES = ['Ayacucho', 'San Juan Bautista', 'Carmen Alto', 'Jesús Nazareno'];
@@ -132,15 +134,19 @@ export function pedido() {
   check(order, { 'pedido 201': (r) => r.status === 201 });
 }
 
+// Pausa entre acciones de un usuario (segundos). 1 s es un perfil exigente (usuario que no se detiene); un usuario
+// real tarda varios segundos entre clic y clic (THINK_TIME=3 o más). El informe registra el valor usado.
+export const THINK_TIME = Number(__ENV.THINK_TIME || 1);
+
 // Navegación de un usuario real: inicia sesión una sola vez (dentro de pedido) y reutiliza su token. Mezcla:
-// catálogo 80 %, pedido 20 %, con 1 s de pausa entre acciones.
+// catálogo 80 %, pedido 20 %, con THINK_TIME de pausa entre acciones.
 export function navigationIteration() {
   if (Math.random() < 0.80) {
     catalogo();
   } else {
     pedido();
   }
-  sleep(1);
+  sleep(THINK_TIME);
 }
 
 // Inicios de sesión a ritmo fijo (escenario aparte). PBKDF2 cuesta ~0,7 s de CPU por login a propósito: medirlo a

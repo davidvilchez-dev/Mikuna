@@ -101,3 +101,15 @@ variable "domain_ready" {
     error_message = "domain_ready necesita domain_name."
   }
 }
+
+variable "load_runner" {
+  description = "Máquina temporal que corre las pruebas k6 dentro de AWS (loadtest.tf). Unos USD 0,09 por hora."
+  type        = bool
+  default     = false
+}
+
+variable "load_db" {
+  description = "El backend usa la base de pruebas mikuna_load_db en vez de mikuna_db. Crearla antes (loadtest.tf)."
+  type        = bool
+  default     = false
+}

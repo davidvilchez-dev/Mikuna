@@ -2,7 +2,7 @@
 // errores por flujo, umbrales cumplidos y proporción de aciertos de la caché.
 import http from 'k6/http';
 import { Counter } from 'k6/metrics';
-import { PASSWORD, urls } from './flows.js';
+import { CUSTOMERS, LOGIN_RATE, PASSWORD, THINK_TIME, urls } from './flows.js';
 
 const CACHES = ['public-restaurants', 'public-catalog'];
 const cacheHits = new Counter('cache_hits');
@@ -19,7 +19,9 @@ function adminToken(base) {
 function readCount(base, token, cache, result) {
   const res = http.get(`${base}/actuator/metrics/cache.gets?tag=cache:${cache}&tag=result:${result}`,
     { headers: { Authorization: `Bearer ${token}` }, tags: { flow: 'metricas' } });
-  return res.status === 200 ? res.json('measurements.0.value') || 0 : 0;
+  // Detrás de CloudFront solo /api/* llega al backend: /actuator devuelve la página del sitio, no JSON.
+  const json = String(res.headers['Content-Type'] || '').includes('json');
+  return res.status === 200 && json ? res.json('measurements.0.value') || 0 : 0;
 }
 
 // Suma de aciertos y fallos de todas las instancias (cada una lleva su propia estadística).
@@ -81,7 +83,9 @@ function thresholdsOk(data, name) {
 export function buildSummary(scenario, data, extraSections = []) {
   const flows = ['catalogo', 'login', 'pedido'];
   const label = __ENV.CACHE_LABEL || 'sin-etiqueta';
+  // Detrás de un balanceador hay una sola URL: DEPLOY_LABEL describe el despliegue (por ejemplo aws-asg2a4).
   const instances = urls().length;
+  const deployment = __ENV.DEPLOY_LABEL || `${instances}inst`;
   const hits = (data.metrics.cache_hits || { values: {} }).values.count;
   const misses = (data.metrics.cache_misses || { values: {} }).values.count;
   const ratio = hits !== undefined && misses !== undefined && hits + misses > 0 ? hits / (hits + misses) : undefined;
@@ -101,9 +105,12 @@ export function buildSummary(scenario, data, extraSections = []) {
     fecha: new Date().toISOString(),
     cache: label,
     instancias: instances,
+    despliegue: deployment,
     baseUrls: urls(),
-    datos: 'load-tests/seed/seed.sql (200 restaurantes, 6000 productos, 300 clientes)',
+    datos: `load-tests/seed/seed.sql (200 restaurantes, 6000 productos, ${CUSTOMERS} clientes)`,
     usuariosMaximos: (data.metrics.vus_max || { values: {} }).values.max,
+    pausaEntreAccionesS: THINK_TIME,
+    loginsPorSegundo: LOGIN_RATE,
     duracionMs: data.state ? data.state.testRunDurationMs : undefined,
     flujos: rows,
     aciertosCache: { hits, misses, proporcion: ratio },
@@ -111,11 +118,14 @@ export function buildSummary(scenario, data, extraSections = []) {
   };
 
   const md = [
-    `# Informe de carga: ${scenario} (${label}, ${instances} instancia${instances > 1 ? 's' : ''})`,
+    __ENV.DEPLOY_LABEL
+      ? `# Informe de carga: ${scenario} (${label}, ${deployment})`
+      : `# Informe de carga: ${scenario} (${label}, ${instances} instancia${instances > 1 ? 's' : ''})`,
     '',
     `- Commit: \`${result.commit}\`  ·  Fecha: ${result.fecha}`,
     `- URLs: ${urls().join(', ')}`,
     `- Datos: ${result.datos}`,
+    `- Perfil: ${THINK_TIME} s de pausa entre acciones de cada usuario; ${LOGIN_RATE} logins por segundo aparte`,
     `- Usuarios máximos: ${result.usuariosMaximos}  ·  Duración: ${Math.round((result.duracionMs || 0) / 1000)} s`,
     '',
     '| Flujo | p50 | p95 | p99 | Errores | Umbrales |',
@@ -129,7 +139,7 @@ export function buildSummary(scenario, data, extraSections = []) {
     '',
   ].join('\n');
 
-  const base = `reports/${stamp()}-${scenario}-${label}-${instances}inst`;
+  const base = `reports/${stamp()}-${scenario}-${label}-${deployment}`;
   return { md, json: JSON.stringify(result, null, 2), base };
 }
 

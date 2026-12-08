@@ -111,3 +111,91 @@ compartiendo la máquina con k6 y PostgreSQL.
 
 **Siguiente cuello de botella conocido**: el login. PBKDF2 cuesta a propósito unos 0,7 s de CPU por intento. Se
 escala con más CPU o más instancias en máquinas separadas, no debilitando el hash.
+
+---
+
+# Pruebas en AWS (2026-12-07, hora de Perú)
+
+A diferencia de lo anterior, estas corridas miden el despliegue real: k6 en una EC2 propia (`c7i-flex.large`) contra
+la URL pública de CloudFront, con balanceador (ALB), grupo de autoescalado, RDS `db.t4g.micro` y Valkey. Datos de
+`seed/seed.sql` en una base aparte (`mikuna_load_db`). Commit `6968bd1`. Las horas de los informes son UTC.
+
+## 1. Humo
+
+| Flujo | p50 | p95 | Errores |
+|-------|-----|-----|---------|
+| catalogo | 13 ms | 50 ms | 0 % |
+| login | 343 ms | 685 ms | 0 % |
+| pedido | 43 ms | 188 ms | 0 % |
+
+## 2. Estrés: tres corridas
+
+| Corrida | Backend | Pausa entre acciones | Usuarios máx. | Peticiones | Respuestas 2xx | Cumple hasta |
+|---------|---------|----------------------|---------------|------------|----------------|--------------|
+| 1 | Autoescalado 2→4 `t3.small` | 1 s | 1200 | 696 291 | 95,5 % | ningún escalón |
+| A | 4 `c7i-flex.large` | 3 s | 1500 | 771 897 | 96,9 % | **500 usuarios** |
+| B | 4 `c7i-flex.large` | 1 s | 1200 | 784 673 | 96,9 % | **200 usuarios** |
+
+«Cumple» = p95 < 2 s y errores < 1 %. Peticiones y 2xx según las métricas del balanceador.
+
+### p95 / errores por escalón
+
+| Corrida 1 | 200 | 400 | 600 | 800 | 1000 | 1200 |
+|-----------|-----|-----|-----|-----|------|------|
+| p95 | 8 669 ms | 5 442 ms | 4 060 ms | 5 801 ms | 7 448 ms | 7 519 ms |
+| Errores | 1,68 % | 3,12 % | 3,17 % | 4,88 % | 5,09 % | 6,20 % |
+
+| Corrida A (3 s) | 250 | 500 | 750 | 1000 | 1250 | 1500 |
+|-----------------|-----|-----|-----|------|------|------|
+| p95 | 32 ms | 27 ms | 1 349 ms | 5 969 ms | 8 089 ms | 8 265 ms |
+| Errores | 0 % | 0 % | 1,63 % | 4,61 % | 5,30 % | 6,06 % |
+
+| Corrida B (1 s) | 200 | 400 | 600 | 800 | 1000 | 1200 |
+|-----------------|-----|-----|-----|-----|------|------|
+| p95 | 699 ms | 5 006 ms | 5 008 ms | 6 846 ms | 7 390 ms | 8 348 ms |
+| Errores | 0,05 % | 3,16 % | 3,37 % | 3,42 % | 5,75 % | 5,71 % |
+
+### Por flujo (corrida completa)
+
+| Corrida | Catálogo p50 / p95 / errores | Login p50 / p95 / errores | Pedido p50 / p95 / errores |
+|---------|------------------------------|---------------------------|----------------------------|
+| 1 | 19 ms / 4 246 ms / 0,28 % | 5 763 ms / 28 013 ms / 12,35 % | 247 ms / 9 642 ms / 13,86 % |
+| A | 5 ms / 3 146 ms / 0,05 % | 102 ms / 7 395 ms / 7,41 % | 23 ms / 9 522 ms / 9,75 % |
+| B | 5 ms / 3 416 ms / 0,03 % | 172 ms / 7 461 ms / 7,83 % | 74 ms / 9 910 ms / 12,05 % |
+
+## 3. Autoescalado observado (corrida 1)
+
+| Hora UTC | Instancias deseadas | Sanas en el balanceador | CPU promedio |
+|----------|---------------------|-------------------------|--------------|
+| 00:39 | 2 | 2 | 5 % |
+| 00:41 | 2 | 2 | 93 % |
+| 00:43 | 4 | 2 | 99 % |
+| 00:46 | 4 | 4 | 100 % |
+| 00:51 | 4 | 4 | 49 % |
+
+El grupo pidió 4 instancias a los pocos minutos de superar el objetivo de CPU (50 %) y unos 3 minutos después las 4
+recibían tráfico. Detalle: `20261208-0039-stress-aws-autoescalado-minuto-a-minuto.txt`.
+
+## 4. Qué se encontró y qué se cambió
+
+1. **CPU del backend (corrida 1).** Las `t3.small` llegaron al 100 %. Con `c7i-flex.large` (A y B) la CPU promedio no
+   pasó de ~31 %.
+2. **Revisión de salud (corrida 1).** Usaba `readiness`, que consulta la base. Con el pool agotado, el autoescalado
+   reemplazó dos instancias sanas. Se cambió a `liveness`; en A y B las 4 instancias siguieron sanas todo el tiempo.
+3. **Límite actual: la base de datos.** El backend registró `Connection is not available (total=18, active=18)`. En A y
+   B se usaron ~70 de las 79 conexiones del RDS (`max_connections`) y su CPU llegó al ~91 %. El plan gratuito de AWS
+   rechazó subir a `db.t4g.small` (`FreeTierRestrictionError`). Más instancias de backend no ayudan.
+4. **Caché.** La mediana del catálogo se mantuvo entre 5 y 19 ms; su p95 sube porque las lecturas no cacheadas
+   esperan una conexión.
+
+## 5. Estado frente a los requisitos
+
+| Requisito | Estado en AWS |
+|-----------|---------------|
+| RNF-01 (1 000 usuarios) | **No cumplido.** Soporta 1 500 usuarios sin caerse, pero con p95 < 2 s y < 1 % de errores solo hasta 500 (pausa 3 s) |
+| Escalado y balanceo del backend | Verificado: autoescalado 2→4 y reparto por ALB |
+| Aciertos de caché en AWS | No medidos: `/actuator/metrics` no se publica por CloudFront |
+
+Para pasar de ese límite haría falta una base mayor, un proxy de conexiones o enviar las lecturas a una réplica (la
+aplicación todavía no lo hace).
+
