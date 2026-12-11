@@ -21,6 +21,7 @@ Terraform crea la infraestructura; GitHub Actions publica el código en ella.
 | `storage.tf`, `cdn.tf`, `dns.tf` | Buckets, CloudFront y dominio |
 | `github.tf` | Permiso temporal para que GitHub Actions despliegue |
 | `loadtest.tf` | Máquina temporal para las pruebas de carga (opcional, `load-tests/README.md`) |
+| `observability.tf` | Registros, panel, métricas de memoria y disco, y alarmas en CloudWatch |
 
 ## Uso
 
@@ -56,7 +57,8 @@ activar el autoescalado ni al pausar.
 Para que `pausa.ps1` no lo apague al encender, las variables van en un archivo (no se sube al repositorio):
 
 ```powershell
-Set-Content escalado.auto.tfvars "enable_scaling = true`nbackend_instance_type = `"t3.small`"`ndb_instance_class = `"db.t4g.small`""
+# El plan gratuito de AWS no permite subir la base: se deja db.t4g.micro.
+Set-Content escalado.auto.tfvars "enable_scaling = true`nbackend_instance_type = `"c7i-flex.large`""
 terraform plan -out tfplan    # revisar: crea balanceador y grupo, retira el servidor único y su IP
 terraform apply tfplan        # 10 a 15 minutos; termina cuando hay 2 instancias sanas
 ```
@@ -65,6 +67,28 @@ Para volver al servidor único, borrar `escalado.auto.tfvars` y repetir `plan` y
 El sitio se publica en `https://mikuna.lostcampus.online`: `lostcampus.online` está en Namecheap y el subdominio se
 delega con 4 registros NS (host `mikuna`) a la zona de Route 53 (salida `name_servers`). Si la zona se borra y se vuelve
 a crear, esos 4 valores cambian y hay que actualizarlos en Namecheap.
+
+## Observabilidad
+
+Todo en CloudWatch (región Norte de Virginia); la salida `observabilidad` da los enlaces.
+
+| Qué | Dónde | Contenido |
+|-----|-------|-----------|
+| Panel | Paneles → `Mikuna` | CloudFront, CPU, memoria y disco del backend, errores, autoescalado y balanceador (si está activo), RDS, Valkey (incluye aciertos de caché), estado de las alarmas y últimos errores |
+| Registros | Grupos de registros → `/mikuna/backend` | Registro de Spring de cada instancia (`<id>`) y su primer arranque (`<id>-arranque`), 7 días. Se conservan aunque la instancia se borre |
+| Métricas propias | Métricas → `Mikuna` | `mem_used_percent` y `disk_used_percent` (agente de CloudWatch) y `ErroresBackend` (líneas ERROR del registro) |
+| Trazas | X-Ray → Trazas y Mapa de rastreo (servicio `mikuna-backend`) | Cada petición al backend con sus consultas a RDS y Valkey y sus llamadas a Stripe, Cloudinary y Gemini |
+| Alarmas | Alarmas → `mikuna-*` | 9: errores 5xx del sitio, CPU, memoria y errores del backend, instancia caída o sin instancias sanas, CPU, conexiones y disco de RDS, memoria de Valkey |
+| Avisos | Tema SNS `mikuna-alertas` | Por correo si `alert_email` tiene valor (en un `*.auto.tfvars`, que no se sube). Hay que confirmar la suscripción desde el correo |
+
+Consulta útil en Logs Insights: `fields @timestamp, @logStream, @message | filter @message like / ERROR / | sort @timestamp desc`.
+Las métricas de la aplicación (`/actuator/metrics`) solo las ve un administrador y no se envían a CloudWatch.
+
+**Trazas.** El agente de Java de AWS (OpenTelemetry, v2.33.0) se carga al arrancar el backend y envía las trazas al
+agente de CloudWatch de la misma máquina, que las pasa a X-Ray. Una copia verificada del agente está en
+`s3://<bucket de artefactos>/backend/otel/`. Si no está o su suma no coincide, el backend arranca igual, sin trazas.
+No se activa en `t3.micro`. Para apagarlas sin cambiar las máquinas: `enable_tracing = false`, `terraform apply` y
+reiniciar el servicio `mikuna` en cada servidor (o volver a lanzar el workflow del backend).
 
 **El archivo `terraform.tfstate` contiene contraseñas: no se sube ni se borra** mientras existan recursos.
 

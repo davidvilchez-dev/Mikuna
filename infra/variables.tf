@@ -113,3 +113,15 @@ variable "load_db" {
   type        = bool
   default     = false
 }
+
+variable "alert_email" {
+  description = "Correo que recibe las alarmas de CloudWatch (hay que confirmar la suscripción). Vacío = sin correo. Ponerlo en un *.auto.tfvars, que no se sube."
+  type        = string
+  default     = ""
+}
+
+variable "enable_tracing" {
+  description = "Trazas con X-Ray (agente de Java de AWS). No se activa en t3.micro por memoria."
+  type        = bool
+  default     = true
+}

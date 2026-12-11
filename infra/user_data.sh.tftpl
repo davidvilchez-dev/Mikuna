@@ -2,9 +2,19 @@
 # Prepara el servidor en su primer arranque. El registro queda en /var/log/cloud-init-output.log.
 set -euxo pipefail
 
-dnf install -y java-25-amazon-corretto-headless
+dnf install -y java-25-amazon-corretto-headless amazon-cloudwatch-agent
 useradd --system --home /opt/mikuna --shell /sbin/nologin mikuna
 mkdir -p /opt/mikuna
+# Registro de la aplicación en archivo: el agente de CloudWatch lo envía a CloudWatch Logs (observability.tf), así no
+# se pierde cuando el autoescalado o la pausa borran la instancia. Spring lo rota solo (10 MB, 7 días).
+install -d -o mikuna -g mikuna -m 755 /var/log/mikuna
+
+# Agente de CloudWatch: memoria y disco (EC2 no los mide por sí solo) y registros de la aplicación y del arranque.
+cat > /opt/aws/amazon-cloudwatch-agent/etc/mikuna.json <<'JSON'
+${agent_config}
+JSON
+/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s \
+  -c file:/opt/aws/amazon-cloudwatch-agent/etc/mikuna.json || true
 
 # 1 GB de memoria es justo: se añade 1 GB de intercambio.
 dd if=/dev/zero of=/swapfile bs=1M count=1024
@@ -24,6 +34,11 @@ read_parameter() {
 infra="$(read_parameter /mikuna/infra-env)"
 secrets="$(read_parameter /mikuna/secrets)"
 printf '%s\n%s\n' "$infra" "$secrets" | tr -d '\r' > /opt/mikuna/mikuna.env
+# Trazas (X-Ray): el agente de Java solo se carga si está activado y el archivo existe; si falta, la aplicación
+# arranca igual, sin trazas.
+if grep -qx 'MIKUNA_TRACING=true' /opt/mikuna/mikuna.env && [ -s /opt/mikuna/otel/aws-opentelemetry-agent.jar ]; then
+  echo 'JAVA_TOOL_OPTIONS=-javaagent:/opt/mikuna/otel/aws-opentelemetry-agent.jar' >> /opt/mikuna/mikuna.env
+fi
 SCRIPT
 chmod 755 /usr/local/bin/mikuna-env
 
@@ -39,6 +54,7 @@ User=mikuna
 WorkingDirectory=/opt/mikuna
 ExecStartPre=/usr/local/bin/mikuna-env
 EnvironmentFile=-/opt/mikuna/mikuna.env
+Environment=LOGGING_FILE_NAME=/var/log/mikuna/backend.log
 ExecStart=/usr/bin/java -Xmx512m -jar /opt/mikuna/app.jar
 Restart=always
 RestartSec=15
@@ -49,6 +65,14 @@ UNIT
 
 # Una instancia añadida después parte de la última versión publicada, si ya hay alguna.
 aws s3 cp "s3://${artifact_bucket}/backend/latest.jar" /opt/mikuna/app.jar --only-show-errors || true
+# Agente de trazas (observability.tf). Se copia de S3, no de GitHub, y se comprueba su suma: si algo falla, se descarta.
+mkdir -p /opt/mikuna/otel
+if aws s3 cp "s3://${artifact_bucket}/${otel_agent_key}" /opt/mikuna/otel/aws-opentelemetry-agent.jar --only-show-errors \
+  && echo "${otel_agent_sha256}  /opt/mikuna/otel/aws-opentelemetry-agent.jar" | sha256sum -c; then
+  chmod 644 /opt/mikuna/otel/aws-opentelemetry-agent.jar
+else
+  rm -f /opt/mikuna/otel/aws-opentelemetry-agent.jar
+fi
 chown -R mikuna:mikuna /opt/mikuna
 
 systemctl daemon-reload

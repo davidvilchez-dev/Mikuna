@@ -171,6 +171,8 @@ resource "aws_autoscaling_group" "backend" {
     preferences {
       min_healthy_percentage = 50
       instance_warmup        = 300
+      # Si una instancia nueva no queda sana, AWS vuelve sola a la plantilla anterior.
+      auto_rollback = true
     }
   }
 
@@ -189,7 +191,7 @@ resource "aws_autoscaling_group" "backend" {
   }
 
   # Cada instancia lee al arrancar la configuración (con el pool ya repartido) y necesita sus permisos.
-  depends_on = [aws_ssm_parameter.infra_env, aws_iam_role_policy.backend]
+  depends_on = [aws_ssm_parameter.infra_env, aws_iam_role_policy.backend, aws_cloudwatch_log_group.backend]
 }
 
 resource "aws_autoscaling_policy" "cpu" {

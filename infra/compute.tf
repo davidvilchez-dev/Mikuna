@@ -20,6 +20,14 @@ resource "aws_ssm_parameter" "infra_env" {
     "SPRING_DATA_REDIS_SSL_ENABLED=true",
     "MIKUNA_JWT_SECRET=${random_password.jwt.result}",
     "DB_POOL_SIZE=${local.db_pool_size}",
+    # Trazas (observability.tf). Sin el agente cargado, estas variables no tienen efecto.
+    "MIKUNA_TRACING=${local.tracing}",
+    "OTEL_SERVICE_NAME=mikuna-backend",
+    "OTEL_TRACES_EXPORTER=otlp",
+    "OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf",
+    "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://127.0.0.1:4318/v1/traces",
+    "OTEL_METRICS_EXPORTER=none",
+    "OTEL_LOGS_EXPORTER=none",
   ])
 }
 
@@ -37,8 +45,11 @@ locals {
 
   # En Windows el archivo puede tener finales CRLF, que romperían el script en Linux.
   backend_user_data = replace(templatefile("${path.module}/user_data.sh.tftpl", {
-    region          = var.region
-    artifact_bucket = aws_s3_bucket.artifacts.bucket
+    region            = var.region
+    artifact_bucket   = aws_s3_bucket.artifacts.bucket
+    agent_config      = local.cloudwatch_agent_config
+    otel_agent_key    = local.otel_agent_key
+    otel_agent_sha256 = local.otel_agent_sha256
   }), "\r\n", "\n")
 
   # Etiqueta con la que GitHub Actions encuentra los servidores, sean fijos o del autoescalado.
@@ -55,6 +66,12 @@ resource "aws_iam_role" "backend" {
       Action    = "sts:AssumeRole"
     }]
   })
+}
+
+# Métricas de memoria y disco y envío de registros (agente de CloudWatch, observability.tf).
+resource "aws_iam_role_policy_attachment" "cloudwatch_agent" {
+  role       = aws_iam_role.backend.name
+  policy_arn = "arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy"
 }
 
 resource "aws_iam_role_policy_attachment" "session_manager" {
@@ -121,7 +138,7 @@ resource "aws_instance" "backend" {
     ignore_changes = [ami, user_data]
   }
 
-  depends_on = [aws_ssm_parameter.infra_env, aws_iam_role_policy.backend]
+  depends_on = [aws_ssm_parameter.infra_env, aws_iam_role_policy.backend, aws_cloudwatch_log_group.backend]
 }
 
 # IP fija del servidor único: su nombre es el origen de CloudFront cuando no hay balanceador.

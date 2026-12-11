@@ -31,3 +31,13 @@ output "backend" {
     generador_de_carga = one(aws_instance.load_runner[*].id)
   }
 }
+
+output "observabilidad" {
+  description = "Dónde mirar el estado del sistema en la consola de AWS."
+  value = {
+    panel     = "https://${var.region}.console.aws.amazon.com/cloudwatch/home?region=${var.region}#dashboards/dashboard/Mikuna"
+    alarmas   = "https://${var.region}.console.aws.amazon.com/cloudwatch/home?region=${var.region}#alarmsV2:"
+    registros = "https://${var.region}.console.aws.amazon.com/cloudwatch/home?region=${var.region}#logsV2:log-groups/log-group/$252Fmikuna$252Fbackend"
+    avisos    = var.alert_email != "" ? "por correo (confirmar la suscripción)" : "sin correo: poner alert_email"
+  }
+}
